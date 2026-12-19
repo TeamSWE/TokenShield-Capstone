@@ -353,7 +353,7 @@ export default function FinOpsOverviewPage() {
             {threatRows.map((item) => (
               <Link
                 key={item.id}
-                href="/resilience"
+                href="/dashboard/resilience"
                 className="group flex flex-col gap-1.5 p-2.5 -mx-2.5 rounded hover:bg-surface-elevated transition-colors duration-state-change"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -480,7 +480,7 @@ export default function FinOpsOverviewPage() {
               </h2>
               <SimulatedBadge label="Simulated / Preview Data" />
             </div>
-            <Link href="/logs" className="font-label text-label-lg text-primary hover:underline">
+            <Link href="/dashboard/logs" className="font-label text-label-lg text-primary hover:underline">
               View all logs
             </Link>
           </header>
