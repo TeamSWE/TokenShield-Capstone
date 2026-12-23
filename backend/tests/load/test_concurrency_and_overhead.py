@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import statistics
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -162,9 +163,22 @@ async def test_200_concurrent_cache_hits_p95_under_50ms(
 
 
 def test_locustfile_user_definition_is_valid() -> None:
-    """Ensure Locust load test script imports cleanly and exposes TokenShieldGatewayUser."""
-    from tests.load.locustfile import TokenShieldGatewayUser
-
-    assert hasattr(TokenShieldGatewayUser, "chat_completion_cache_hit")
-    assert hasattr(TokenShieldGatewayUser, "chat_completion_cache_miss")
-    assert len(TokenShieldGatewayUser.tasks) >= 2
+    """Ensure Locust load test script imports cleanly in an isolated process without gevent side effects."""
+    backend_dir = Path(__file__).resolve().parents[2]
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "from tests.load.locustfile import TokenShieldGatewayUser; "
+                "assert hasattr(TokenShieldGatewayUser, 'chat_completion_cache_hit'); "
+                "assert hasattr(TokenShieldGatewayUser, 'chat_completion_cache_miss'); "
+                "assert len(TokenShieldGatewayUser.tasks) >= 2"
+            ),
+        ],
+        cwd=str(backend_dir),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Locustfile import failed: {proc.stderr}"
