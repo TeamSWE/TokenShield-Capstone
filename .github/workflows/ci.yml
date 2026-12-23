@@ -34,5 +34,5 @@ jobs:
           ruff check .
           ruff check ../mock_llm ../benchmarks
 
-      - name: Run Pytest with Coverage
-        run: pytest --cov=app --cov-report=term-missing
+      - name: Run Pytest with Coverage (>= 85% Gate)
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=85
