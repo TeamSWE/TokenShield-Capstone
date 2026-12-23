@@ -15,10 +15,15 @@ import {
 } from "@/lib/mockData";
 import type { BlockedReasonBreakdown, ProviderUsageBreakdown } from "@/lib/types";
 
-function ResilienceBenchmarksContent() {
+function ResilienceBenchmarksContent({
+  defaultTab = "policies",
+}: {
+  defaultTab?: "policies" | "benchmarks";
+}) {
   const searchParams = useSearchParams();
+  const paramTab = searchParams.get("tab");
   const initialTab =
-    searchParams.get("tab") === "policies" ? "policies" : "benchmarks";
+    paramTab === "policies" || paramTab === "benchmarks" ? paramTab : defaultTab;
 
   const [activeTab, setActiveTab] = useState<"policies" | "benchmarks">(initialTab);
   const { selectedProjectId, projectsLive, timeRange } = useTokenShield();
@@ -299,7 +304,7 @@ function ResilienceBenchmarksContent() {
                 <div className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-sm bg-success shrink-0" aria-hidden="true" />
                   <span className="font-label text-label-sm text-on-surface">
-                    TokenShield Hit Rate (%)
+                    Kella | ኬላ Hit Rate (%)
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -413,7 +418,7 @@ function ResilienceBenchmarksContent() {
                       Flat Cosine
                     </th>
                     <th className="px-4 py-2.5 font-label text-label-sm uppercase text-success">
-                      TokenShield (Measured)
+                      Kella | ኬላ (Measured)
                     </th>
                   </tr>
                 </thead>
@@ -475,7 +480,11 @@ function ResilienceBenchmarksContent() {
   );
 }
 
-export default function ResilienceBenchmarksPage() {
+export function ResilienceBenchmarksView({
+  defaultTab = "policies",
+}: {
+  defaultTab?: "policies" | "benchmarks";
+}) {
   return (
     <Suspense
       fallback={
@@ -484,7 +493,7 @@ export default function ResilienceBenchmarksPage() {
         </div>
       }
     >
-      <ResilienceBenchmarksContent />
+      <ResilienceBenchmarksContent defaultTab={defaultTab} />
     </Suspense>
   );
 }

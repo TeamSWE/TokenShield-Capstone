@@ -308,7 +308,7 @@ export default function FinOpsOverviewPage() {
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-headline text-headline-md text-on-surface">
-                  Cumulative Spend: TokenShield vs. Uncached Baseline
+                  Cumulative Spend: Kella | ኬላ vs. Uncached Baseline
                 </h2>
                 {!seriesLive && <SimulatedBadge />}
               </div>
@@ -329,7 +329,7 @@ export default function FinOpsOverviewPage() {
               <div className="flex items-center gap-2">
                 <span className="w-4 h-0.5 bg-success inline-block" aria-hidden="true" />
                 <span className="font-mono text-mono-sm text-success tabular-nums">
-                  TokenShield Actual (${summary.total_cost_usd.toFixed(2)})
+                  Kella | ኬላ Actual (${summary.total_cost_usd.toFixed(2)})
                 </span>
               </div>
             </div>
@@ -353,7 +353,7 @@ export default function FinOpsOverviewPage() {
             {threatRows.map((item) => (
               <Link
                 key={item.id}
-                href="/resilience"
+                href="/dashboard/resilience"
                 className="group flex flex-col gap-1.5 p-2.5 -mx-2.5 rounded hover:bg-surface-elevated transition-colors duration-state-change"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -480,7 +480,7 @@ export default function FinOpsOverviewPage() {
               </h2>
               <SimulatedBadge label="Simulated / Preview Data" />
             </div>
-            <Link href="/logs" className="font-label text-label-lg text-primary hover:underline">
+            <Link href="/dashboard/logs" className="font-label text-label-lg text-primary hover:underline">
               View all logs
             </Link>
           </header>
