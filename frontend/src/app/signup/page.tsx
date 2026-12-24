@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { Check, Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { useAuth, type PlanTier } from "@/lib/auth";
 
@@ -91,113 +91,116 @@ function SignupFormContent() {
   };
 
   return (
-    <AuthShell
-      title="Create your Kella | ኬላ workspace"
-      subtitle="Start caching prompts in < 45ms and halting runaway agent loops."
-    >
+    <AuthShell title="Create your account">
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         {error && (
           <div
             role="alert"
-            className="px-3 py-2 rounded bg-error-container border border-error/40 font-body text-body-sm text-on-error-container"
+            className="px-3 py-2 rounded-md bg-error-container border border-error/40 font-body text-body-sm text-on-error-container"
           >
             {error}
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="signup-name" className="font-label text-label-sm text-on-surface-muted">
-              Full Name
+          <div className="flex flex-col gap-0.5">
+            <label htmlFor="signup-name" className="font-label text-label-sm text-on-surface">
+              Name
             </label>
-            <div className="relative">
-              <User
-                className="w-4 h-4 text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
+            <div className="flex items-center border-b border-primary/50 focus-within:border-primary transition-colors">
               <input
                 id="signup-name"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Samuel Girma"
-                className="w-full pl-9 pr-3 py-2 rounded bg-canvas border border-border font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                placeholder="Enter your name"
+                className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+              />
+              <Check
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  fullName.trim().length >= 2 ? "text-success" : "text-on-surface-disabled/50"
+                }`}
+                aria-hidden="true"
               />
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="signup-org" className="font-label text-label-sm text-on-surface-muted">
-              Org / Project
+          <div className="flex flex-col gap-0.5">
+            <label htmlFor="signup-org" className="font-label text-label-sm text-on-surface">
+              Project
             </label>
-            <div className="relative">
-              <Building2
-                className="w-4 h-4 text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
+            <div className="flex items-center border-b border-primary/50 focus-within:border-primary transition-colors">
               <input
                 id="signup-org"
                 type="text"
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
                 placeholder="Production-Bot"
-                className="w-full pl-9 pr-3 py-2 rounded bg-canvas border border-border font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+              />
+              <Check
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  organization.trim().length >= 2 ? "text-success" : "text-on-surface-disabled/50"
+                }`}
+                aria-hidden="true"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="signup-email" className="font-label text-label-sm text-on-surface-muted">
-            Work Email
+        <div className="flex flex-col gap-0.5">
+          <label htmlFor="signup-email" className="font-label text-label-sm text-on-surface">
+            E-mail Address
           </label>
-          <div className="relative">
-            <Mail
-              className="w-4 h-4 text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
+          <div className="flex items-center border-b border-primary/50 focus-within:border-primary transition-colors">
             <input
               id="signup-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="team@tokenshield.dev"
-              className="w-full pl-9 pr-3 py-2 rounded bg-canvas border border-border font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder="Enter your email"
+              className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+            />
+            <Check
+              className={`w-3.5 h-3.5 shrink-0 ${
+                email.includes("@") && email.includes(".")
+                  ? "text-success"
+                  : "text-on-surface-disabled/50"
+              }`}
+              aria-hidden="true"
             />
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="signup-password"
-            className="font-label text-label-sm text-on-surface-muted"
-          >
+        <div className="flex flex-col gap-1">
+          <label htmlFor="signup-password" className="font-label text-label-sm text-on-surface">
             Password
           </label>
-          <div className="relative">
-            <Lock
-              className="w-4 h-4 text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
+          <div className="flex items-center border-b border-primary/50 focus-within:border-primary transition-colors">
             <input
               id="signup-password"
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-              className="w-full pl-9 pr-10 py-2 rounded bg-canvas border border-border font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder="Enter your password"
+              className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
             />
             <button
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-on-surface-muted hover:text-on-surface"
+              className="p-1 text-on-surface-muted hover:text-on-surface"
             >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             </button>
+            <Check
+              className={`w-3.5 h-3.5 ml-1 shrink-0 ${
+                password.length >= 8 ? "text-success" : "text-on-surface-disabled/50"
+              }`}
+              aria-hidden="true"
+            />
           </div>
-          {/* Password strength meter */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pt-0.5">
             <div className="flex-1 grid grid-cols-4 gap-1">
               {[1, 2, 3, 4].map((step) => (
                 <div
@@ -208,7 +211,7 @@ function SignupFormContent() {
                 />
               ))}
             </div>
-            <span className="font-mono text-[11px] text-on-surface-muted">
+            <span className="font-mono text-[10px] text-on-surface-muted">
               {password.length > 0 ? strengthLabel : "Min 8 chars"}
             </span>
           </div>
@@ -222,7 +225,7 @@ function SignupFormContent() {
             id="signup-plan"
             value={plan}
             onChange={(e) => setPlan(e.target.value as PlanTier)}
-            className="w-full rounded bg-canvas border border-border px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md bg-canvas border border-border px-3 py-1.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none"
           >
             <option value="indie">Indie / Student — $0/mo (Simulated)</option>
             <option value="startup">Startup — $49/mo (Simulated • Popular)</option>
@@ -230,7 +233,7 @@ function SignupFormContent() {
           </select>
         </div>
 
-        <label className="inline-flex items-start gap-2 cursor-pointer pt-1">
+        <label className="inline-flex items-start gap-2 cursor-pointer pt-0.5">
           <input
             type="checkbox"
             checked={acceptedTerms}
@@ -238,23 +241,25 @@ function SignupFormContent() {
             className="mt-0.5 rounded border-border bg-canvas text-primary focus:ring-primary"
           />
           <span className="font-body text-body-sm text-on-surface-muted">
-            I understand this capstone SaaS workspace runs on an open-source local gateway stack.
+            By signing up, I agree to the open-source workspace{" "}
+            <span className="text-primary">Terms &amp; Conditions</span>.
           </span>
         </label>
 
-        <button
-          type="submit"
-          className="w-full py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          Create Workspace &amp; Open Console
-        </button>
-
-        <p className="text-center font-body text-body-sm text-on-surface-muted pt-1">
-          Already have an account?{" "}
-          <Link href="/login" className="text-primary hover:underline font-medium">
-            Sign in
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button
+            type="submit"
+            className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#1D6CE0] to-[#3B82F6] text-white font-label text-label-lg shadow-[0_6px_20px_rgba(37,99,235,0.4)] hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Sign Up
+          </button>
+          <Link
+            href="/login"
+            className="w-full py-2.5 px-4 rounded-full bg-transparent border border-border text-center font-label text-label-lg text-on-surface hover:bg-surface-elevated hover:border-primary/60 transition-colors"
+          >
+            Sign In
           </Link>
-        </p>
+        </div>
       </form>
     </AuthShell>
   );
