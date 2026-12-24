@@ -141,6 +141,9 @@ class _InMemoryAsyncSession:
             items.sort(key=lambda k: k.created_at, reverse=True)
             return _ExecuteResult(items)
 
+        if "FROM circuit_breaker_events" in sql_text:
+            return _ExecuteResult([])
+
         if "FROM request_logs" in sql_text:
             logs = self._filter_logs(sql_text, params)
             if "count(request_logs.id) AS total_requests" in sql_text:
@@ -453,3 +456,32 @@ async def test_analytics_summary_timeseries_blocked_and_providers(
         by_provider = {p["provider_used"]: p for p in providers.json()}
         assert by_provider["primary_mock_llm"]["cost_usd"] == pytest.approx(0.002)
         assert by_provider["cache"]["saved_usd"] == pytest.approx(0.002)
+
+        logs_all = await client.get("/api/v1/analytics/logs", params={"project_id": "proj-1"})
+        assert logs_all.status_code == 200
+        assert len(logs_all.json()) == 3
+
+        logs_hits = await client.get(
+            "/api/v1/analytics/logs", params={"project_id": "proj-1", "outcome": "hit"}
+        )
+        assert logs_hits.status_code == 200
+        assert len(logs_hits.json()) == 1
+        assert logs_hits.json()[0]["cache_hit"] is True
+
+        logs_search = await client.get("/api/v1/analytics/logs", params={"search": "injection"})
+        assert logs_search.status_code == 200
+        assert len(logs_search.json()) == 1
+
+        cb_overview = await client.get(
+            "/api/v1/analytics/circuit-breakers", params={"project_id": "proj-1"}
+        )
+        assert cb_overview.status_code == 200
+        assert len(cb_overview.json()["providers"]) >= 1
+
+        events = await client.get("/api/v1/analytics/events", params={"project_id": "proj-1"})
+        assert events.status_code == 200
+        assert len(events.json()) == 3
+
+        policies = await client.get("/api/v1/analytics/policies")
+        assert policies.status_code == 200
+        assert "semantic_similarity_threshold" in policies.json()

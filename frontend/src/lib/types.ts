@@ -86,6 +86,75 @@ export interface ProviderUsageBreakdown {
   avg_latency_ms: number;
 }
 
+export interface RequestLogItem {
+  id: string;
+  request_id: string;
+  project_id: string | null;
+  session_id: string | null;
+  model: string;
+  provider_used: string;
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  cache_hit: boolean;
+  cache_tier: string;
+  similarity_score: number | null;
+  latency_ms: number;
+  cost_usd: number;
+  saved_usd: number;
+  blocked_reason: string | null;
+  status_code: number;
+  created_at: string;
+}
+
+export interface CircuitBreakerEventItem {
+  id: string;
+  provider_name: string;
+  previous_state: string;
+  new_state: string;
+  failure_count: number;
+  reason: string;
+  triggered_at: string;
+}
+
+export interface ProviderCircuitStatus {
+  provider_name: string;
+  state: string;
+  requests: number;
+  error_count: number;
+  avg_latency_ms: number;
+  last_reason: string | null;
+  last_transition_at: string | null;
+}
+
+export interface CircuitBreakerOverview {
+  providers: ProviderCircuitStatus[];
+  events: CircuitBreakerEventItem[];
+}
+
+export interface LiveHighValueEvent {
+  id: string;
+  severity: "error" | "success" | "warning" | "primary";
+  message: string;
+  blocked_reason: string | null;
+  cache_tier: string;
+  provider_used: string;
+  latency_ms: number;
+  saved_usd: number;
+  created_at: string;
+}
+
+export interface GatewayPolicyConfig {
+  semantic_similarity_threshold: number;
+  loop_detection_window: number;
+  circuit_breaker_failure_threshold: number;
+  circuit_breaker_recovery_seconds: number;
+  exact_cache_ttl_seconds: number;
+  default_rate_limit_capacity: number;
+  default_rate_limit_refill_per_sec: number;
+  allow_dev_passthrough_auth: boolean;
+}
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant" | "tool";
   content: string;

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { AlertTriangle, Check, FastForward, Minus, Play, Zap } from "lucide-react";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { useTokenShield } from "@/components/TokenShieldContext";
 import { sendPlaygroundCompletion } from "@/lib/api";
 import { PLAYGROUND_SCENARIOS } from "@/lib/mockData";
@@ -53,14 +52,12 @@ export default function LivePlaygroundPage() {
   const [sending, setSending] = useState(false);
   const [liveResult, setLiveResult] = useState<ChatCompletionResponsePayload | null>(null);
   const [liveError, setLiveError] = useState<{ status: number; detail: string } | null>(null);
-  const [usedFallbackPreview, setUsedFallbackPreview] = useState<boolean>(true);
 
   const handleSelectScenario = (scenario: PlaygroundScenario) => {
     setSelectedScenarioId(scenario.id);
     setPrompt(scenario.prompt);
     setLiveResult(null);
     setLiveError(null);
-    setUsedFallbackPreview(true);
   };
 
   const handleSend = async () => {
@@ -87,10 +84,8 @@ export default function LivePlaygroundPage() {
 
     if (res.ok && res.data) {
       setLiveResult(res.data);
-      setUsedFallbackPreview(false);
     } else if (res.status >= 400) {
       setLiveResult(null);
-      setUsedFallbackPreview(false);
       setLiveError({
         status: res.status,
         detail:
@@ -100,7 +95,13 @@ export default function LivePlaygroundPage() {
       });
     } else {
       setLiveResult(null);
-      setUsedFallbackPreview(true);
+      setLiveError({
+        status: 0,
+        detail:
+          typeof res.errorDetail === "string"
+            ? res.errorDetail
+            : "Gateway API unreachable on http://localhost:8000",
+      });
     }
   };
 
@@ -208,7 +209,7 @@ export default function LivePlaygroundPage() {
               htmlFor="playground-api-key"
               className="font-label text-label-sm uppercase text-on-surface-muted"
             >
-              Project ({selectedProject.name}) Bearer Key
+              Project ({selectedProject?.name ?? "Workspace"}) Bearer Key
             </label>
             <input
               id="playground-api-key"
@@ -394,9 +395,6 @@ export default function LivePlaygroundPage() {
                 {badgeLabel}
               </span>
             </div>
-            {usedFallbackPreview && !liveResult && !liveError && (
-              <SimulatedBadge label="Preview Trace" />
-            )}
           </div>
           <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
             {displayedReqId}

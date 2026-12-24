@@ -4,16 +4,19 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, FlaskConical, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import { BenchmarkComparisonChart } from "@/components/BenchmarkComparisonChart";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { useTokenShield } from "@/components/TokenShieldContext";
-import { fetchBlockedBreakdown, fetchProviderBreakdown, timeRangeToHours } from "@/lib/api";
 import {
-  BENCHMARK_MATRIX_ROWS,
-  BENCHMARK_SYSTEMS,
-  FALLBACK_CIRCUIT_BREAKERS,
-  POLICY_THRESHOLD_CONFIGS,
-} from "@/lib/mockData";
-import type { BlockedReasonBreakdown, ProviderUsageBreakdown } from "@/lib/types";
+  fetchBlockedBreakdown,
+  fetchCircuitBreakerOverview,
+  fetchGatewayPolicies,
+  timeRangeToHours,
+} from "@/lib/api";
+import { BENCHMARK_MATRIX_ROWS, BENCHMARK_SYSTEMS } from "@/lib/mockData";
+import type {
+  BlockedReasonBreakdown,
+  GatewayPolicyConfig,
+  ProviderCircuitStatus,
+} from "@/lib/types";
 
 function ResilienceBenchmarksContent({
   defaultTab = "policies",
@@ -28,10 +31,10 @@ function ResilienceBenchmarksContent({
   const [activeTab, setActiveTab] = useState<"policies" | "benchmarks">(initialTab);
   const { selectedProjectId, projectsLive, timeRange } = useTokenShield();
 
-  const [blockedLive, setBlockedLive] = useState<boolean>(false);
+  const [loading, setLoading] = useState(true);
+  const [policies, setPolicies] = useState<GatewayPolicyConfig | null>(null);
   const [blockedItems, setBlockedItems] = useState<BlockedReasonBreakdown[]>([]);
-  const [providersLive, setProvidersLive] = useState<boolean>(false);
-  const [providers, setProviders] = useState<ProviderUsageBreakdown[]>([]);
+  const [providers, setProviders] = useState<ProviderCircuitStatus[]>([]);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab");
@@ -46,27 +49,18 @@ function ResilienceBenchmarksContent({
     const projectFilter = projectsLive ? selectedProjectId : null;
 
     async function load() {
-      const [blkRes, prvRes] = await Promise.all([
+      setLoading(true);
+      const [polRes, blkRes, cbRes] = await Promise.all([
+        fetchGatewayPolicies(),
         fetchBlockedBreakdown(projectFilter, hours),
-        fetchProviderBreakdown(projectFilter),
+        fetchCircuitBreakerOverview(projectFilter),
       ]);
       if (!active) return;
 
-      if (blkRes.live && blkRes.data.length > 0) {
-        setBlockedItems(blkRes.data);
-        setBlockedLive(true);
-      } else {
-        setBlockedItems([]);
-        setBlockedLive(false);
-      }
-
-      if (prvRes.live && prvRes.data.length > 0) {
-        setProviders(prvRes.data);
-        setProvidersLive(true);
-      } else {
-        setProviders([]);
-        setProvidersLive(false);
-      }
+      setPolicies(polRes.live ? polRes.data : null);
+      setBlockedItems(blkRes.live ? blkRes.data : []);
+      setProviders(cbRes.live && cbRes.data ? cbRes.data.providers : []);
+      setLoading(false);
     }
 
     void load();
@@ -74,6 +68,38 @@ function ResilienceBenchmarksContent({
       active = false;
     };
   }, [selectedProjectId, projectsLive, timeRange]);
+
+  const policyCards = policies
+    ? [
+        {
+          id: "semantic-cosine",
+          title: "Semantic Cache Cosine Threshold",
+          valueLabel: policies.semantic_similarity_threshold.toFixed(2),
+          description:
+            "Minimum cosine similarity required on per-tenant HNSW lookup before Stage-2 IntentVerifier validates entities and negation polarity.",
+          moduleRef: "backend/app/cache/vector_index.py",
+          status: "active",
+        },
+        {
+          id: "loop-window",
+          title: "Loop Detection Window",
+          valueLabel: `${policies.loop_detection_window} turns / > 0.90 sim`,
+          description:
+            "Rolling session turn window inspecting consecutive prompts to halt runaway autonomous agent loops.",
+          moduleRef: "backend/app/resilience/loop_detector.py",
+          status: "enforced",
+        },
+        {
+          id: "circuit-breaker",
+          title: "Circuit Breaker Threshold",
+          valueLabel: `${policies.circuit_breaker_failure_threshold} fails • ${policies.circuit_breaker_recovery_seconds}s cooldown`,
+          description:
+            "Trips provider state from CLOSED to OPEN after consecutive HTTP 429/5xx failures, probing HALF-OPEN after recovery window.",
+          moduleRef: "backend/app/resilience/circuit_breaker.py",
+          status: "enforced",
+        },
+      ]
+    : [];
 
   return (
     <div className="flex flex-col gap-gutter-md">
@@ -113,107 +139,116 @@ function ResilienceBenchmarksContent({
             3-Baseline Benchmark Report
           </button>
         </div>
-
-        <SimulatedBadge label="Simulated / Preview Benchmark Suite" />
       </div>
 
       {activeTab === "policies" ? (
         <div role="tabpanel" aria-labelledby="tab-resilience" className="flex flex-col gap-gutter-md">
           {/* Live Threshold Configuration Cards */}
-          <section aria-label="Live Threshold Policies" className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
-            {POLICY_THRESHOLD_CONFIGS.map((cfg) => (
-              <article
-                key={cfg.id}
-                className="bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-3"
-              >
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-title text-title-sm text-on-surface">{cfg.title}</h2>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm uppercase">
-                      {cfg.status}
-                    </span>
+          <section
+            aria-label="Live Threshold Policies"
+            className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md"
+          >
+            {policyCards.length === 0 ? (
+              <div className="lg:col-span-3 bg-surface border border-border rounded-md p-6 text-center font-mono text-mono-sm text-on-surface-muted">
+                {loading
+                  ? "Loading live runtime policies from /api/v1/analytics/policies..."
+                  : "Backend policy endpoint unreachable."}
+              </div>
+            ) : (
+              policyCards.map((cfg) => (
+                <article
+                  key={cfg.id}
+                  className="bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-3"
+                >
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-title text-title-sm text-on-surface">{cfg.title}</h2>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm uppercase">
+                        {cfg.status}
+                      </span>
+                    </div>
+                    <p className="font-mono text-mono-lg text-primary tabular-nums">
+                      {cfg.valueLabel}
+                    </p>
+                    <p className="font-body text-body-sm text-on-surface-muted">{cfg.description}</p>
                   </div>
-                  <p className="font-mono text-mono-lg text-primary tabular-nums">
-                    {cfg.valueLabel}
-                  </p>
-                  <p className="font-body text-body-sm text-on-surface-muted">{cfg.description}</p>
-                </div>
-                <div className="pt-2 border-t border-border-subtle flex items-center gap-2 text-on-surface-muted">
-                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <code className="font-mono text-mono-sm truncate">{cfg.moduleRef}</code>
-                </div>
-              </article>
-            ))}
+                  <div className="pt-2 border-t border-border-subtle flex items-center gap-2 text-on-surface-muted">
+                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <code className="font-mono text-mono-sm truncate">{cfg.moduleRef}</code>
+                  </div>
+                </article>
+              ))
+            )}
           </section>
 
           {/* Circuit Breaker & Blocked Reason Diagnostics */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
             <article className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4">
               <header className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    Upstream Circuit Breakers
-                  </h2>
-                  {!providersLive && <SimulatedBadge label="Preview" />}
-                </div>
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  Upstream Circuit Breakers
+                </h2>
                 <span className="font-mono text-mono-sm text-on-surface-muted">
-                  Failover Ready
+                  {providers.length} providers
                 </span>
               </header>
 
               <div className="divide-y divide-border-subtle border border-border rounded bg-canvas">
-                {providersLive
-                  ? providers.map((p, idx) => (
+                {providers.length === 0 ? (
+                  <div className="px-4 py-6 text-center font-mono text-mono-sm text-on-surface-muted">
+                    {loading ? "Loading provider circuit states..." : "No provider telemetry."}
+                  </div>
+                ) : (
+                  providers.map((p) => {
+                    const isHalfOpen = p.state === "HALF_OPEN";
+                    const isOpen = p.state === "OPEN";
+                    return (
                       <div
-                        key={`${p.provider_used}-${p.model}-${idx}`}
+                        key={p.provider_name}
                         className="px-4 py-3 flex items-center justify-between gap-2"
                       >
                         <span className="font-title text-title-sm text-on-surface">
-                          {p.provider_used} ({p.model})
+                          {p.provider_name}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-success-container text-on-success-container">
-                            CLOSED
+                          <span
+                            className={`font-mono text-mono-sm px-2 py-0.5 rounded-full ${
+                              isOpen
+                                ? "bg-error-container text-on-error-container"
+                                : isHalfOpen
+                                  ? "bg-warning-container text-on-warning-container"
+                                  : "bg-success-container text-on-success-container"
+                            }`}
+                          >
+                            {p.state}
                           </span>
                           <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-                            {Math.round(p.avg_latency_ms)} ms
+                            {Math.round(p.avg_latency_ms)} ms • {p.requests} reqs
                           </span>
                         </div>
                       </div>
-                    ))
-                  : FALLBACK_CIRCUIT_BREAKERS.map((cb) => (
-                      <div
-                        key={cb.name}
-                        className="px-4 py-3 flex items-center justify-between gap-2"
-                      >
-                        <span className="font-title text-title-sm text-on-surface">{cb.name}</span>
-                        <span
-                          className={`font-mono text-mono-sm px-2 py-0.5 rounded-full ${
-                            cb.state === "HALF-OPEN"
-                              ? "bg-warning-container text-on-warning-container"
-                              : "bg-success-container text-on-success-container"
-                          }`}
-                        >
-                          {cb.state}
-                        </span>
-                      </div>
-                    ))}
+                    );
+                  })
+                )}
               </div>
             </article>
 
             <article className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4">
               <header className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    Enforced Security &amp; Guardrail Triggers
-                  </h2>
-                  {!blockedLive && <SimulatedBadge label="Preview" />}
-                </div>
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  Enforced Security &amp; Guardrail Triggers
+                </h2>
                 <ShieldAlert className="w-4 h-4 text-on-surface-muted" aria-hidden="true" />
               </header>
 
               <div className="divide-y divide-border-subtle border border-border rounded bg-canvas">
-                {blockedLive ? (
+                {blockedItems.length === 0 ? (
+                  <div className="px-4 py-6 text-center font-mono text-mono-sm text-on-surface-muted">
+                    {loading
+                      ? "Loading guardrail triggers..."
+                      : "0 blocked requests recorded in this time window."}
+                  </div>
+                ) : (
                   blockedItems.map((item) => (
                     <div
                       key={item.blocked_reason}
@@ -227,33 +262,6 @@ function ResilienceBenchmarksContent({
                       </span>
                     </div>
                   ))
-                ) : (
-                  <>
-                    <div className="px-4 py-3 flex items-center justify-between gap-2">
-                      <span className="font-mono text-mono-sm text-on-surface">
-                        semantic_loop_detected
-                      </span>
-                      <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container tabular-nums">
-                        14 halted (&lt;= 3 turns)
-                      </span>
-                    </div>
-                    <div className="px-4 py-3 flex items-center justify-between gap-2">
-                      <span className="font-mono text-mono-sm text-on-surface">
-                        prompt_injection_detected
-                      </span>
-                      <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container tabular-nums">
-                        23 blocked
-                      </span>
-                    </div>
-                    <div className="px-4 py-3 flex items-center justify-between gap-2">
-                      <span className="font-mono text-mono-sm text-on-surface">
-                        rate_limit_exceeded
-                      </span>
-                      <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container tabular-nums">
-                        0 token leaks @ 200 threads
-                      </span>
-                    </div>
-                  </>
                 )}
               </div>
             </article>
@@ -261,7 +269,6 @@ function ResilienceBenchmarksContent({
         </div>
       ) : (
         <div role="tabpanel" aria-labelledby="tab-benchmarks" className="flex flex-col gap-gutter-md">
-          {/* 1. Evaluation Dataset Header Banner */}
           <section
             aria-label="Evaluation Dataset"
             className="bg-surface border border-primary rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-3"
@@ -280,7 +287,6 @@ function ResilienceBenchmarksContent({
             </span>
           </section>
 
-          {/* 2. Recharts Grouped Bar Chart + 4-System Cards (System 4 highlighted in Emerald #10B981) */}
           <section
             aria-label="Grouped Benchmark Chart"
             className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4"
@@ -318,7 +324,6 @@ function ResilienceBenchmarksContent({
 
             <BenchmarkComparisonChart systems={BENCHMARK_SYSTEMS} />
 
-            {/* 4 System Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
               {BENCHMARK_SYSTEMS.map((sys) => (
                 <article
@@ -378,7 +383,6 @@ function ResilienceBenchmarksContent({
             </div>
           </section>
 
-          {/* 3. Compact Comparison Matrix Table */}
           <section
             aria-label="Targets vs Measured Benchmark Matrix"
             className="bg-surface border border-border rounded-md overflow-hidden"
@@ -452,27 +456,6 @@ function ResilienceBenchmarksContent({
                 </tbody>
               </table>
             </div>
-          </section>
-
-          {/* 4. Live Threshold Configuration Summary Cards */}
-          <section aria-label="Active Benchmark Threshold Configuration" className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
-            {POLICY_THRESHOLD_CONFIGS.map((cfg) => (
-              <article
-                key={cfg.id}
-                className="bg-surface border border-border rounded-md p-4 flex flex-col justify-between gap-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-label-sm uppercase text-on-surface-muted">
-                    {cfg.title}
-                  </span>
-                  <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
-                </div>
-                <p className="font-mono text-mono-lg text-on-surface tabular-nums">
-                  {cfg.valueLabel}
-                </p>
-                <p className="font-body text-body-sm text-on-surface-muted">{cfg.description}</p>
-              </article>
-            ))}
           </section>
         </div>
       )}
