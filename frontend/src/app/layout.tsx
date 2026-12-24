@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Kella | ኬላ — Intelligent AI API Gateway",
   description:
     "Control every token before it costs you. Intent-Verified Semantic Caching, Loop Detection, PII Redaction, and Cost-Anomaly Circuit Breaking.",

@@ -12,6 +12,10 @@ import type {
   LiveHighValueEvent,
   ProjectResponse,
   ProjectUpdatePayload,
+  ProviderCredentialCreatePayload,
+  ProviderCredentialItem,
+  ProviderCredentialUpdatePayload,
+  ProviderTestResult,
   ProviderUsageBreakdown,
   RequestLogItem,
   TimeRange,
@@ -380,5 +384,120 @@ export async function sendPlaygroundCompletion(
     };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+export const FALLBACK_BYOK_PROVIDERS: ProviderCredentialItem[] = [
+  {
+    id: "preview-mock-1",
+    project_id: "preview",
+    provider: "mock",
+    display_name: "Local Mock LLM (Preview)",
+    key_hint: "local-no-key",
+    base_url: "http://localhost:8001",
+    default_model: "mock-gpt",
+    priority: 1,
+    is_active: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+];
+
+export async function fetchProjectProviders(
+  projectId: string
+): Promise<ApiResult<ProviderCredentialItem[]>> {
+  try {
+    const data = await requestJson<ProviderCredentialItem[]>(
+      `/api/v1/projects/${projectId}/providers`
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: FALLBACK_BYOK_PROVIDERS.map((p) => ({ ...p, project_id: projectId })),
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to load BYOK providers",
+    };
+  }
+}
+
+export async function createProjectProvider(
+  projectId: string,
+  payload: ProviderCredentialCreatePayload
+): Promise<ApiResult<ProviderCredentialItem | null>> {
+  try {
+    const data = await requestJson<ProviderCredentialItem>(
+      `/api/v1/projects/${projectId}/providers`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to add AI provider",
+    };
+  }
+}
+
+export async function updateProjectProvider(
+  projectId: string,
+  credId: string,
+  payload: ProviderCredentialUpdatePayload
+): Promise<ApiResult<ProviderCredentialItem | null>> {
+  try {
+    const data = await requestJson<ProviderCredentialItem>(
+      `/api/v1/projects/${projectId}/providers/${credId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to update provider",
+    };
+  }
+}
+
+export async function deleteProjectProvider(
+  projectId: string,
+  credId: string
+): Promise<ApiResult<boolean>> {
+  try {
+    await requestJson<null>(`/api/v1/projects/${projectId}/providers/${credId}`, {
+      method: "DELETE",
+    });
+    return { data: true, live: true };
+  } catch (err) {
+    return {
+      data: false,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to delete provider",
+    };
+  }
+}
+
+export async function testProjectProvider(
+  projectId: string,
+  credId: string
+): Promise<ApiResult<ProviderTestResult | null>> {
+  try {
+    const data = await requestJson<ProviderTestResult>(
+      `/api/v1/projects/${projectId}/providers/${credId}/test`,
+      { method: "POST" }
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
+      error: err instanceof Error ? err.message : "Provider connectivity test failed",
+    };
   }
 }

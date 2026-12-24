@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { ByokProviderVault } from "@/components/ByokProviderVault";
 import { useTokenShield } from "@/components/TokenShieldContext";
 import { fetchAnalyticsSummary, fetchProjectKeys, revokeApiKey, updateProject } from "@/lib/api";
 import type { ApiKeySummary } from "@/lib/types";
@@ -25,6 +26,7 @@ export default function ApiKeysAndBudgetsPage() {
   const [savedBanner, setSavedBanner] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<"keys" | "providers">("keys");
 
   useEffect(() => {
     if (!selectedProject) return;
@@ -106,6 +108,44 @@ export default function ApiKeysAndBudgetsPage() {
 
   return (
     <div className="flex flex-col gap-gutter-lg">
+      {/* Section Tabs */}
+      <div
+        role="tablist"
+        aria-label="API Keys and BYOK Provider Vault"
+        className="inline-flex items-center gap-1 p-1 rounded-md bg-surface border border-border self-start"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "keys"}
+          onClick={() => setActiveTab("keys")}
+          className={`px-3.5 py-1.5 rounded font-label text-label-lg transition-colors ${
+            activeTab === "keys"
+              ? "bg-surface-elevated border border-border text-on-surface"
+              : "text-on-surface-muted hover:text-on-surface"
+          }`}
+        >
+          API Keys &amp; Budgets
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "providers"}
+          onClick={() => setActiveTab("providers")}
+          className={`px-3.5 py-1.5 rounded font-label text-label-lg transition-colors ${
+            activeTab === "providers"
+              ? "bg-surface-elevated border border-border text-on-surface"
+              : "text-on-surface-muted hover:text-on-surface"
+          }`}
+        >
+          AI Providers (BYOK Vault)
+        </button>
+      </div>
+
+      {activeTab === "providers" ? (
+        <ByokProviderVault projectId={selectedProject.id} projectsLive={projectsLive} />
+      ) : (
+        <>
       {/* 1. Project Budget & Rate Limit Card */}
       <section
         aria-label="Project Budget and Rate Limits"
@@ -372,6 +412,8 @@ export default function ApiKeysAndBudgetsPage() {
           </table>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

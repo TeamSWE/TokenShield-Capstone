@@ -32,10 +32,12 @@ class Settings(BaseSettings):
     primary_provider_url: str = "http://localhost:8001"
     fallback_provider_url: str = "http://localhost:8001"
     provider_timeout_seconds: float = 30.0
+    allow_env_provider_fallback: bool = True
 
     # Security (Sub-Group 4)
     api_key_pepper: str = "dev-only-change-me-pepper-32chars"
     allow_dev_passthrough_auth: bool = True
+    byok_encryption_key: str = ""
 
     # Rate Limiting (Sub-Group 1)
     default_rate_limit_capacity: int = 60
