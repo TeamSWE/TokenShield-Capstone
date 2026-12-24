@@ -13,6 +13,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.ext.asyncio import AsyncAttrs
@@ -64,6 +65,10 @@ class Project(Base):
 
     organization: Mapped[Organization] = relationship(back_populates="projects")
     api_keys: Mapped[list[ApiKey]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    provider_credentials: Mapped[list[ProviderCredential]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
     request_logs: Mapped[list[RequestLog]] = relationship(back_populates="project")
     cache_entries: Mapped[list[CacheMetadata]] = relationship(back_populates="project")
 
@@ -162,3 +167,29 @@ class CircuitBreakerEvent(Base):
     failure_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     reason: Mapped[str] = mapped_column(String(256), nullable=False)
     triggered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class ProviderCredential(Base):
+    """Encrypted BYOK upstream LLM provider credentials scoped to a Project."""
+
+    __tablename__ = "provider_credentials"
+    __table_args__ = (Index("ix_provider_credentials_project_priority", "project_id", "priority"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    encrypted_api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    key_hint: Mapped[str] = mapped_column(String(64), nullable=False, default="local-no-key")
+    base_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    default_model: Mapped[str] = mapped_column(String(120), nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+    project: Mapped[Project] = relationship(back_populates="provider_credentials")

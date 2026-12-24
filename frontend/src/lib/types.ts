@@ -300,3 +300,44 @@ export interface PolicyThresholdConfig {
   moduleRef: string;
   status: "active" | "enforced";
 }
+
+export type ProviderKind = "openai" | "gemini" | "ollama" | "mock";
+
+export interface ProviderCredentialItem {
+  id: string;
+  project_id: string;
+  provider: ProviderKind;
+  display_name: string;
+  key_hint: string;
+  base_url: string | null;
+  default_model: string;
+  priority: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProviderCredentialCreatePayload {
+  provider: ProviderKind;
+  display_name: string;
+  api_key?: string;
+  base_url?: string;
+  default_model?: string;
+  priority: number;
+  is_active?: boolean;
+}
+
+export interface ProviderCredentialUpdatePayload {
+  display_name?: string;
+  api_key?: string;
+  base_url?: string;
+  default_model?: string;
+  priority?: number;
+  is_active?: boolean;
+}
+
+export interface ProviderTestResult {
+  ok: boolean;
+  latency_ms: number;
+  message: string;
+}

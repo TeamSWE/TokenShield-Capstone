@@ -17,6 +17,7 @@ from app.gateway.proxy import router as gateway_router
 from app.saas.database import get_db_manager
 from app.saas.routes_analytics import router as analytics_router
 from app.saas.routes_projects import router as projects_router
+from app.saas.routes_providers import router as providers_router
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
 
     application.include_router(gateway_router)
     application.include_router(projects_router)
+    application.include_router(providers_router)
     application.include_router(analytics_router)
 
     @application.get("/health", tags=["Health"])

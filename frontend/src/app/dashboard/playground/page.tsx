@@ -40,6 +40,7 @@ export default function LivePlaygroundPage() {
 
   const [prompt, setPrompt] = useState<string>(activeScenario.prompt);
   const [model, setModel] = useState<string>("gpt-4o-mini");
+  const [preferredProvider, setPreferredProvider] = useState<string>("auto");
   const [simThreshold, setSimThreshold] = useState<number>(0.88);
   const [apiKeyInput, setApiKeyInput] = useState<string>(lastIssuedKey?.plaintext_key ?? "");
   const [sessionId, setSessionId] = useState<string>("s-playground-demo");
@@ -68,6 +69,9 @@ export default function LivePlaygroundPage() {
     const extraHeaders: Record<string, string> = {};
     if (selectedScenarioId === "failover") {
       extraHeaders["X-Mock-Mode"] = "rate_limit";
+    }
+    if (preferredProvider !== "auto") {
+      extraHeaders["X-Preferred-Provider"] = preferredProvider;
     }
 
     const res = await sendPlaygroundCompletion(
@@ -264,10 +268,32 @@ export default function LivePlaygroundPage() {
                 >
                   <option value="gpt-4o-mini">gpt-4o-mini</option>
                   <option value="gpt-4o">gpt-4o</option>
-                  <option value="llama-3-8b">llama-3-8b</option>
+                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  <option value="llama3">llama3</option>
+                  <option value="mock-gpt">mock-gpt</option>
                 </select>
               </div>
               <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="provider-select"
+                  className="font-label text-label-sm uppercase text-on-surface-muted"
+                >
+                  Preferred Provider
+                </label>
+                <select
+                  id="provider-select"
+                  value={preferredProvider}
+                  onChange={(e) => setPreferredProvider(e.target.value)}
+                  className="w-full rounded bg-canvas border border-border px-2.5 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="auto">Auto (Failover Chain)</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="gemini">Gemini</option>
+                  <option value="ollama">Ollama</option>
+                  <option value="mock">Mock LLM</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <label
                   htmlFor="session-id-input"
                   className="font-label text-label-sm uppercase text-on-surface-muted"

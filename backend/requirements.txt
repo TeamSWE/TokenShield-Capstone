@@ -11,6 +11,7 @@ sentence-transformers>=3.3.0
 hnswlib>=0.8.0
 numpy>=1.26.4
 passlib[bcrypt]>=1.7.4
+cryptography>=43.0.0
 pytest>=8.3.0
 pytest-asyncio>=0.24.0
 pytest-cov>=6.0.0
