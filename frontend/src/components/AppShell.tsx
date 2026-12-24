@@ -22,7 +22,6 @@ import {
 import { createApiKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { TimeRange } from "@/lib/types";
-import { SimulatedBadge } from "./SimulatedBadge";
 import { useTokenShield } from "./TokenShieldContext";
 
 const PAGE_TITLES: Record<string, string> = {
@@ -115,6 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setTimeRange,
     health,
     healthLive,
+    backendError,
     isCreateKeyModalOpen,
     openCreateKeyModal,
     closeCreateKeyModal,
@@ -125,8 +125,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [newKeyName, setNewKeyName] = useState("Production-Service-Key");
   const [creatingKey, setCreatingKey] = useState(false);
+  const [issueError, setIssueError] = useState<string | null>(null);
   const [issuedSecret, setIssuedSecret] = useState<string | null>(null);
-  const [issuedPreviewMode, setIssuedPreviewMode] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const pageTitle = PAGE_TITLES[pathname] ?? "FinOps Overview";
@@ -134,36 +134,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const handleIssueKey = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newKeyName.trim();
-    if (!trimmed) return;
+    if (!trimmed || !selectedProject) {
+      setIssueError("Select or create a project first.");
+      return;
+    }
     setCreatingKey(true);
+    setIssueError(null);
     const res = await createApiKey(selectedProject.id, trimmed);
     setCreatingKey(false);
 
     if (res.live && res.data) {
       setIssuedSecret(res.data.plaintext_key);
-      setIssuedPreviewMode(false);
       setLastIssuedKey(res.data);
     } else {
-      const randomHex = Array.from({ length: 24 }, () =>
-        Math.floor(Math.random() * 16).toString(16)
-      ).join("");
-      const previewPlaintext = `ts_live_${randomHex}`;
-      const previewIssued = {
-        id: `preview-${Date.now()}`,
-        project_id: selectedProject.id,
-        name: trimmed,
-        key_prefix: previewPlaintext.slice(0, 14),
-        plaintext_key: previewPlaintext,
-      };
-      setIssuedSecret(previewPlaintext);
-      setIssuedPreviewMode(true);
-      setLastIssuedKey(previewIssued);
+      setIssueError(res.error ?? "Failed to issue API key from backend.");
     }
   };
 
   const handleCloseModal = () => {
     setIssuedSecret(null);
-    setIssuedPreviewMode(false);
+    setIssueError(null);
     setCopied(false);
     closeCreateKeyModal();
   };
@@ -184,8 +174,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-canvas text-on-surface flex flex-col lg:flex-row">
-      {/* Fixed Left Sidebar (240px on desktop) */}
-      <aside className="w-full lg:w-sidebar-width shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between lg:min-h-screen">
+      {/* Sticky Left Sidebar (240px on desktop, independent of right-side scroll) */}
+      <aside className="w-full lg:w-sidebar-width shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
         <div className="p-4 flex flex-col gap-gutter-md">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 px-2 py-1 rounded hover:bg-surface-elevated transition-colors">
@@ -221,20 +211,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-hidden="true"
                 />
                 <span className="font-label text-label-lg text-on-surface truncate">
-                  {selectedProject.name}
+                  {selectedProject?.name ?? "No Project"}
                 </span>
               </div>
               <ChevronsUpDown className="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true" />
             </button>
 
-            {projectMenuOpen && (
+            {projectMenuOpen && projects.length > 0 && (
               <div
                 role="listbox"
                 aria-label="Select Project"
                 className="absolute left-0 right-0 mt-1 z-30 rounded bg-surface-elevated border border-border shadow-lg py-1"
               >
                 {projects.map((proj) => {
-                  const active = proj.id === selectedProject.id;
+                  const active = proj.id === selectedProject?.id;
                   return (
                     <button
                       key={proj.id}
@@ -286,7 +276,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ? "Gateway Online • DB + Redis"
                 : healthLive
                   ? "Gateway Degraded • Check Deps"
-                  : "Preview Mode • Backend Offline"}
+                  : "Gateway Offline"}
             </span>
           </div>
 
@@ -296,7 +286,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="inline-flex items-center justify-between px-2.5 py-1 rounded bg-surface-elevated text-on-surface-muted border border-border w-full"
           >
             <span className="font-label text-label-sm">
-              {projectsLive ? "Live SaaS Control Plane" : "Startup Tier - Simulated"}
+              {projectsLive ? "Live SaaS Control Plane" : "Waiting for Backend"}
             </span>
           </div>
 
@@ -358,15 +348,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Viewport */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Header Bar (60px) */}
-        <header className="min-h-topbar-height border-b border-border bg-canvas px-page-margin py-2.5 flex flex-wrap items-center justify-between gap-gutter-md shrink-0">
+        {/* Sticky Top Header Bar (60px) */}
+        <header className="sticky top-0 z-30 min-h-topbar-height border-b border-border bg-canvas/90 backdrop-blur-md px-page-margin py-2.5 flex flex-wrap items-center justify-between gap-gutter-md shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-body text-body-sm text-on-surface-muted">
-              {selectedProject.name}
+              {selectedProject?.name ?? "Workspace"}
             </span>
             <span className="font-body text-body-sm text-on-surface-disabled">/</span>
             <h1 className="font-headline text-headline-md text-on-surface">{pageTitle}</h1>
-            {!healthLive && <SimulatedBadge className="ml-1" />}
           </div>
 
           <div className="flex items-center gap-gutter-sm">
@@ -407,7 +396,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-page-margin flex flex-col gap-gutter-md min-w-0">{children}</main>
+        <main className="flex-1 p-page-margin flex flex-col gap-gutter-md min-w-0">
+          {!healthLive && backendError && (
+            <div
+              role="alert"
+              className="px-4 py-2.5 rounded-md bg-error-container/70 border border-error/40 font-body text-body-sm text-on-error-container flex items-center justify-between gap-2"
+            >
+              <span>
+                Backend API unreachable ({backendError}). Start FastAPI on port 8000 to stream live
+                telemetry.
+              </span>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
 
       {/* Create API Key Modal */}
@@ -424,7 +426,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <h3 id="modal-title" className="font-headline text-headline-md text-on-surface">
                   {issuedSecret ? "New API Key Created" : "Issue Project API Key"}
                 </h3>
-                {issuedPreviewMode && <SimulatedBadge label="Simulated" />}
               </div>
               <button
                 type="button"
@@ -443,8 +444,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     htmlFor="issue-key-name"
                     className="font-label text-label-sm uppercase text-on-surface-muted"
                   >
-                    Key Label ({selectedProject.name})
+                    Key Label ({selectedProject?.name ?? "No Project"})
                   </label>
+                  {issueError && (
+                    <div
+                      role="alert"
+                      className="px-3 py-2 rounded bg-error-container border border-error/40 font-body text-body-sm text-on-error-container"
+                    >
+                      {issueError}
+                    </div>
+                  )}
                   <input
                     id="issue-key-name"
                     type="text"

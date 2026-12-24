@@ -2,66 +2,64 @@
 
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { useTokenShield } from "@/components/TokenShieldContext";
 import { fetchAnalyticsSummary, fetchProjectKeys, revokeApiKey, updateProject } from "@/lib/api";
-import { FALLBACK_API_KEYS, FALLBACK_SUMMARY } from "@/lib/mockData";
 import type { ApiKeySummary } from "@/lib/types";
 
 export default function ApiKeysAndBudgetsPage() {
-  const { selectedProject, projectsLive, refreshMetadata, openCreateKeyModal, lastIssuedKey } =
-    useTokenShield();
+  const {
+    selectedProject,
+    projectsLive,
+    refreshMetadata,
+    openCreateKeyModal,
+    lastIssuedKey,
+  } = useTokenShield();
 
-  const [keys, setKeys] = useState<ApiKeySummary[]>(FALLBACK_API_KEYS);
-  const [keysLive, setKeysLive] = useState<boolean>(false);
+  const [keys, setKeys] = useState<ApiKeySummary[]>([]);
+  const [loadingKeys, setLoadingKeys] = useState<boolean>(true);
 
-  const [monthlySpendUsd, setMonthlySpendUsd] = useState<number>(FALLBACK_SUMMARY.total_cost_usd);
-  const [rateLimitRpm, setRateLimitRpm] = useState<number>(selectedProject.rate_limit_rpm);
-  const [maxTokensPerMin, setMaxTokensPerMin] = useState<number>(250000);
-  const [monthlyBudgetUsd, setMonthlyBudgetUsd] = useState<number>(
-    selectedProject.monthly_budget_usd
-  );
+  const [monthlySpendUsd, setMonthlySpendUsd] = useState<number>(0);
+  const [rateLimitRpm, setRateLimitRpm] = useState<number>(60);
+  const [monthlyBudgetUsd, setMonthlyBudgetUsd] = useState<number>(100);
+  const [projectName, setProjectName] = useState<string>("");
   const [savedBanner, setSavedBanner] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
   useEffect(() => {
+    if (!selectedProject) return;
     setRateLimitRpm(selectedProject.rate_limit_rpm);
     setMonthlyBudgetUsd(selectedProject.monthly_budget_usd);
+    setProjectName(selectedProject.name);
   }, [selectedProject]);
 
   useEffect(() => {
     let active = true;
 
     async function load() {
+      if (!selectedProject || !projectsLive) {
+        setKeys([]);
+        setMonthlySpendUsd(0);
+        setLoadingKeys(false);
+        return;
+      }
+      setLoadingKeys(true);
       const [keysRes, sumRes] = await Promise.all([
-        projectsLive ? fetchProjectKeys(selectedProject.id) : Promise.resolve({ data: [], live: false }),
-        projectsLive
-          ? fetchAnalyticsSummary(selectedProject.id, 720)
-          : Promise.resolve({ data: null, live: false }),
+        fetchProjectKeys(selectedProject.id),
+        fetchAnalyticsSummary(selectedProject.id, 720),
       ]);
 
       if (!active) return;
-
-      if (keysRes.live) {
-        setKeys(keysRes.data);
-        setKeysLive(true);
-      } else {
-        setKeys(FALLBACK_API_KEYS);
-        setKeysLive(false);
-      }
-
-      if (sumRes.live && sumRes.data) {
-        setMonthlySpendUsd(sumRes.data.total_cost_usd);
-      } else {
-        setMonthlySpendUsd(FALLBACK_SUMMARY.total_cost_usd);
-      }
+      setKeys(keysRes.live ? keysRes.data : []);
+      setMonthlySpendUsd(sumRes.live && sumRes.data ? sumRes.data.total_cost_usd : 0);
+      setLoadingKeys(false);
     }
 
     void load();
     return () => {
       active = false;
     };
-  }, [selectedProject.id, projectsLive, lastIssuedKey]);
+  }, [selectedProject, projectsLive, lastIssuedKey]);
 
   const budgetPct = Math.min(
     100,
@@ -70,29 +68,41 @@ export default function ApiKeysAndBudgetsPage() {
 
   const handleSaveGuardrails = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedProject) return;
     setSaving(true);
-    if (projectsLive) {
-      await updateProject(selectedProject.id, {
-        monthly_budget_usd: monthlyBudgetUsd,
-        rate_limit_rpm: rateLimitRpm,
-      });
-      await refreshMetadata();
-    }
+    setSaveError(null);
+    const res = await updateProject(selectedProject.id, {
+      name: projectName.trim() || undefined,
+      monthly_budget_usd: monthlyBudgetUsd,
+      rate_limit_rpm: rateLimitRpm,
+    });
     setSaving(false);
-    setSavedBanner(true);
-    setTimeout(() => setSavedBanner(false), 2500);
+
+    if (res.live && res.data) {
+      await refreshMetadata();
+      setSavedBanner(true);
+      setTimeout(() => setSavedBanner(false), 2500);
+    } else {
+      setSaveError(res.error ?? "Failed to update project guardrails.");
+    }
   };
 
   const handleRevoke = async (keyId: string) => {
-    if (keysLive) {
-      const res = await revokeApiKey(selectedProject.id, keyId);
-      if (res.live && res.data) {
-        setKeys((prev) => prev.map((k) => (k.id === keyId ? res.data! : k)));
-        return;
-      }
+    if (!selectedProject) return;
+    const res = await revokeApiKey(selectedProject.id, keyId);
+    if (res.live && res.data) {
+      setKeys((prev) => prev.map((k) => (k.id === keyId ? res.data! : k)));
     }
-    setKeys((prev) => prev.map((k) => (k.id === keyId ? { ...k, is_active: false } : k)));
   };
+
+  if (!selectedProject) {
+    return (
+      <div className="bg-surface border border-border rounded-md p-8 text-center font-mono text-mono-sm text-on-surface-muted">
+        No live project found in PostgreSQL. Seed or create a project via POST /api/v1/projects to
+        manage budgets and API keys.
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -110,7 +120,6 @@ export default function ApiKeysAndBudgetsPage() {
               <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
               {selectedProject.name} — ${monthlyBudgetUsd.toFixed(0)}/mo Cap
             </span>
-            {!projectsLive && <SimulatedBadge label="Simulated / Preview Data" />}
           </div>
           {savedBanner && (
             <span
@@ -118,17 +127,26 @@ export default function ApiKeysAndBudgetsPage() {
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm"
             >
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-              Guardrails saved
+              Guardrails saved to PostgreSQL
             </span>
           )}
         </header>
+
+        {saveError && (
+          <div
+            role="alert"
+            className="px-3 py-2 rounded bg-error-container border border-error/40 font-body text-body-sm text-on-error-container"
+          >
+            {saveError}
+          </div>
+        )}
 
         {/* Monthly Budget Usage Progress Bar */}
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="font-label text-label-sm uppercase text-on-surface-muted">
-                Monthly Budget Usage
+                Monthly Budget Usage (30d)
               </span>
               <span
                 className={`font-mono text-mono-sm px-2 py-0.5 rounded-full tabular-nums ${
@@ -142,7 +160,7 @@ export default function ApiKeysAndBudgetsPage() {
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="font-mono text-mono-md text-on-surface tabular-nums">
-                ${monthlySpendUsd.toFixed(2)}
+                ${monthlySpendUsd.toFixed(4)}
               </span>
               <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
                 / ${monthlyBudgetUsd.toFixed(2)}
@@ -161,7 +179,7 @@ export default function ApiKeysAndBudgetsPage() {
                 aria-valuenow={monthlySpendUsd}
                 aria-valuemin={0}
                 aria-valuemax={monthlyBudgetUsd}
-                aria-label={`Monthly budget usage: $${monthlySpendUsd.toFixed(2)} of $${monthlyBudgetUsd.toFixed(2)}`}
+                aria-label={`Monthly budget usage: $${monthlySpendUsd.toFixed(4)} of $${monthlyBudgetUsd.toFixed(2)}`}
               />
             </div>
             <div className="absolute top-0 left-[80%] -translate-x-1/2 flex flex-col items-center pointer-events-none">
@@ -173,11 +191,27 @@ export default function ApiKeysAndBudgetsPage() {
           </div>
         </div>
 
-        {/* Inline Editable Rate Limit & Cap Inputs */}
+        {/* Inline Editable Project Name, Rate Limit & Monthly Budget */}
         <form
           onSubmit={handleSaveGuardrails}
           className="grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-end pt-2 border-t border-border"
         >
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="project-name-input"
+              className="font-label text-label-sm text-on-surface-muted"
+            >
+              Project Name
+            </label>
+            <input
+              id="project-name-input"
+              type="text"
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              className="w-full px-3 py-2 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="rate-limit-rpm"
@@ -192,24 +226,6 @@ export default function ApiKeysAndBudgetsPage() {
               max={100000}
               value={rateLimitRpm}
               onChange={(e) => setRateLimitRpm(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="max-tokens-input"
-              className="font-label text-label-sm text-on-surface-muted"
-            >
-              Soft Tokens / Min Alert
-            </label>
-            <input
-              id="max-tokens-input"
-              type="number"
-              min={1000}
-              step={1000}
-              value={maxTokensPerMin}
-              onChange={(e) => setMaxTokensPerMin(Number(e.target.value))}
               className="w-full px-3 py-2 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -249,11 +265,10 @@ export default function ApiKeysAndBudgetsPage() {
       <section aria-label="Active API Keys" className="flex flex-col gap-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-headline text-headline-md text-on-surface">Active API Keys</h2>
+            <h2 className="font-headline text-headline-md text-on-surface">Project API Keys</h2>
             <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted tabular-nums">
               {keys.length} keys
             </span>
-            {!keysLive && <SimulatedBadge label="Preview Keys" />}
           </div>
 
           <button
@@ -288,16 +303,10 @@ export default function ApiKeysAndBudgetsPage() {
                   Key Prefix
                 </th>
                 <th className="px-3 py-2.5 font-label text-label-sm uppercase text-on-surface-muted whitespace-nowrap">
-                  Role / Scope
-                </th>
-                <th className="px-3 py-2.5 font-label text-label-sm uppercase text-on-surface-muted whitespace-nowrap">
                   Created
                 </th>
                 <th className="px-3 py-2.5 font-label text-label-sm uppercase text-on-surface-muted whitespace-nowrap">
                   Last Used
-                </th>
-                <th className="px-3 py-2.5 font-label text-label-sm uppercase text-on-surface-muted text-right whitespace-nowrap">
-                  Requests (24h)
                 </th>
                 <th className="px-3 py-2.5 font-label text-label-sm uppercase text-on-surface-muted text-center whitespace-nowrap">
                   Status
@@ -308,12 +317,19 @@ export default function ApiKeysAndBudgetsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {keys.map((k) => {
-                const scope = k.role_scope ?? "proxy:write";
-                const createdLabel = k.created_at.slice(0, 10);
-                const lastUsedLabel = k.last_used_at ? k.last_used_at.slice(0, 10) : "Never";
-
-                return (
+              {keys.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center font-mono text-mono-sm text-on-surface-muted"
+                  >
+                    {loadingKeys
+                      ? "Loading API keys from PostgreSQL..."
+                      : "No API keys issued for this project yet."}
+                  </td>
+                </tr>
+              ) : (
+                keys.map((k) => (
                   <tr key={k.id} className="hover:bg-surface-elevated transition-colors">
                     <td className="px-3 py-3 whitespace-nowrap font-title text-title-sm text-on-surface">
                       {k.name}
@@ -321,27 +337,11 @@ export default function ApiKeysAndBudgetsPage() {
                     <td className="px-3 py-3 whitespace-nowrap font-mono text-mono-sm text-on-surface-muted">
                       {k.key_prefix}••••
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <span
-                        className={`font-mono text-mono-sm px-2 py-0.5 rounded ${
-                          scope === "admin"
-                            ? "bg-warning-container text-on-warning-container"
-                            : scope === "proxy:read"
-                              ? "bg-surface-elevated border border-border text-on-surface-muted"
-                              : "bg-primary-container text-on-primary-container"
-                        }`}
-                      >
-                        {scope}
-                      </span>
-                    </td>
                     <td className="px-3 py-3 whitespace-nowrap font-body text-body-sm text-on-surface-muted tabular-nums">
-                      {createdLabel}
+                      {k.created_at.slice(0, 10)}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap font-mono text-mono-sm text-on-surface tabular-nums">
-                      {lastUsedLabel}
-                    </td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap font-mono text-mono-sm text-on-surface tabular-nums">
-                      {k.requests_24h !== undefined ? k.requests_24h.toLocaleString() : "—"}
+                      {k.last_used_at ? k.last_used_at.slice(0, 19).replace("T", " ") : "Never"}
                     </td>
                     <td className="px-3 py-3 text-center whitespace-nowrap">
                       <span
@@ -366,8 +366,8 @@ export default function ApiKeysAndBudgetsPage() {
                       </button>
                     </td>
                   </tr>
-                );
-              })}
+                ))
+              )}
             </tbody>
           </table>
         </div>

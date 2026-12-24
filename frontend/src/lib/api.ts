@@ -6,10 +6,14 @@ import type {
   BlockedReasonBreakdown,
   ChatCompletionRequestPayload,
   ChatCompletionResponsePayload,
+  CircuitBreakerOverview,
+  GatewayPolicyConfig,
   HealthResponse,
+  LiveHighValueEvent,
   ProjectResponse,
   ProjectUpdatePayload,
   ProviderUsageBreakdown,
+  RequestLogItem,
   TimeRange,
 } from "./types";
 
@@ -248,6 +252,81 @@ export async function fetchProviderBreakdown(
       data: [],
       live: false,
       error: err instanceof Error ? err.message : "Failed to load providers",
+    };
+  }
+}
+
+export async function fetchRequestLogs(
+  projectId: string | null,
+  hours?: number,
+  outcome: "all" | "hit" | "miss" | "loop" | "inject" | "failover" = "all",
+  search?: string
+): Promise<ApiResult<RequestLogItem[]>> {
+  try {
+    const params = new URLSearchParams({ outcome, limit: "150" });
+    if (projectId) params.set("project_id", projectId);
+    if (hours) params.set("hours", String(hours));
+    if (search && search.trim()) params.set("search", search.trim());
+    const data = await requestJson<RequestLogItem[]>(`/api/v1/analytics/logs?${params.toString()}`);
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: [],
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to load request logs",
+    };
+  }
+}
+
+export async function fetchCircuitBreakerOverview(
+  projectId: string | null
+): Promise<ApiResult<CircuitBreakerOverview | null>> {
+  try {
+    const params = new URLSearchParams();
+    if (projectId) params.set("project_id", projectId);
+    const qs = params.toString();
+    const data = await requestJson<CircuitBreakerOverview>(
+      `/api/v1/analytics/circuit-breakers${qs ? `?${qs}` : ""}`
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to load circuit breakers",
+    };
+  }
+}
+
+export async function fetchRecentEvents(
+  projectId: string | null,
+  limit = 8
+): Promise<ApiResult<LiveHighValueEvent[]>> {
+  try {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (projectId) params.set("project_id", projectId);
+    const data = await requestJson<LiveHighValueEvent[]>(
+      `/api/v1/analytics/events?${params.toString()}`
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: [],
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to load recent events",
+    };
+  }
+}
+
+export async function fetchGatewayPolicies(): Promise<ApiResult<GatewayPolicyConfig | null>> {
+  try {
+    const data = await requestJson<GatewayPolicyConfig>("/api/v1/analytics/policies");
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to load gateway policies",
     };
   }
 }

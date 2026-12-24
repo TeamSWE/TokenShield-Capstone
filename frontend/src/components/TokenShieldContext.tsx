@@ -2,15 +2,16 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { fetchHealth, fetchProjects } from "@/lib/api";
-import { FALLBACK_PROJECTS } from "@/lib/mockData";
 import type { ApiKeyIssued, HealthResponse, ProjectResponse, TimeRange } from "@/lib/types";
 
 interface TokenShieldContextValue {
   projects: ProjectResponse[];
-  selectedProject: ProjectResponse;
-  selectedProjectId: string;
+  selectedProject: ProjectResponse | null;
+  selectedProjectId: string | null;
   setSelectedProjectId: (id: string) => void;
   projectsLive: boolean;
+  loadingProjects: boolean;
+  backendError: string | null;
   timeRange: TimeRange;
   setTimeRange: (range: TimeRange) => void;
   health: HealthResponse | null;
@@ -26,9 +27,11 @@ interface TokenShieldContextValue {
 const TokenShieldContext = createContext<TokenShieldContextValue | null>(null);
 
 export function TokenShieldProvider({ children }: { children: React.ReactNode }) {
-  const [projects, setProjects] = useState<ProjectResponse[]>(FALLBACK_PROJECTS);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(FALLBACK_PROJECTS[0].id);
+  const [projects, setProjects] = useState<ProjectResponse[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [projectsLive, setProjectsLive] = useState<boolean>(false);
+  const [loadingProjects, setLoadingProjects] = useState<boolean>(true);
+  const [backendError, setBackendError] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState<TimeRange>("24h");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLive, setHealthLive] = useState<boolean>(false);
@@ -36,21 +39,26 @@ export function TokenShieldProvider({ children }: { children: React.ReactNode })
   const [lastIssuedKey, setLastIssuedKey] = useState<ApiKeyIssued | null>(null);
 
   const refreshMetadata = useCallback(async () => {
+    setLoadingProjects(true);
     const [healthRes, projRes] = await Promise.all([fetchHealth(), fetchProjects()]);
 
     setHealth(healthRes.data);
     setHealthLive(healthRes.live);
 
-    if (projRes.live && projRes.data.length > 0) {
+    if (projRes.live) {
       setProjects(projRes.data);
       setProjectsLive(true);
+      setBackendError(null);
       setSelectedProjectId((prev) =>
-        projRes.data.some((p) => p.id === prev) ? prev : projRes.data[0].id
+        prev && projRes.data.some((p) => p.id === prev) ? prev : (projRes.data[0]?.id ?? null)
       );
     } else {
-      setProjects(FALLBACK_PROJECTS);
+      setProjects([]);
       setProjectsLive(false);
+      setSelectedProjectId(null);
+      setBackendError(projRes.error ?? "Backend API unreachable");
     }
+    setLoadingProjects(false);
   }, []);
 
   useEffect(() => {
@@ -58,7 +66,7 @@ export function TokenShieldProvider({ children }: { children: React.ReactNode })
   }, [refreshMetadata]);
 
   const selectedProject = useMemo(
-    () => projects.find((p) => p.id === selectedProjectId) ?? projects[0] ?? FALLBACK_PROJECTS[0],
+    () => projects.find((p) => p.id === selectedProjectId) ?? projects[0] ?? null,
     [projects, selectedProjectId]
   );
 
@@ -69,9 +77,11 @@ export function TokenShieldProvider({ children }: { children: React.ReactNode })
     () => ({
       projects,
       selectedProject,
-      selectedProjectId: selectedProject.id,
+      selectedProjectId: selectedProject?.id ?? null,
       setSelectedProjectId,
       projectsLive,
+      loadingProjects,
+      backendError,
       timeRange,
       setTimeRange,
       health,
@@ -87,6 +97,8 @@ export function TokenShieldProvider({ children }: { children: React.ReactNode })
       projects,
       selectedProject,
       projectsLive,
+      loadingProjects,
+      backendError,
       timeRange,
       health,
       healthLive,

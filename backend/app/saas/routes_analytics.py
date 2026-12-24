@@ -11,8 +11,9 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.saas.database import get_db_session
-from app.saas.models import RequestLog
+from app.saas.models import CircuitBreakerEvent, RequestLog
 
 router = APIRouter(prefix="/api/v1/analytics", tags=["SaaS Analytics"])
 
@@ -60,6 +61,87 @@ class ProviderUsageBreakdown(BaseModel):
     cost_usd: float
     saved_usd: float
     avg_latency_ms: float
+
+
+class RequestLogItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+    id: str
+    request_id: str
+    project_id: str | None
+    session_id: str | None
+    model: str
+    provider_used: str
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
+    cache_hit: bool
+    cache_tier: str
+    similarity_score: float | None
+    latency_ms: float
+    cost_usd: float
+    saved_usd: float
+    blocked_reason: str | None
+    status_code: int
+    created_at: datetime
+
+
+class CircuitBreakerEventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+    id: str
+    provider_name: str
+    previous_state: str
+    new_state: str
+    failure_count: int
+    reason: str
+    triggered_at: datetime
+
+
+class ProviderCircuitStatusResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    provider_name: str
+    state: str
+    requests: int
+    error_count: int
+    avg_latency_ms: float
+    last_reason: str | None
+    last_transition_at: datetime | None
+
+
+class CircuitBreakerOverviewResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    providers: list[ProviderCircuitStatusResponse]
+    events: list[CircuitBreakerEventResponse]
+
+
+class HighValueEventResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    severity: Literal["error", "success", "warning", "primary"]
+    message: str
+    blocked_reason: str | None
+    cache_tier: str
+    provider_used: str
+    latency_ms: float
+    saved_usd: float
+    created_at: datetime
+
+
+class GatewayPolicyConfigResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    semantic_similarity_threshold: float
+    loop_detection_window: int
+    circuit_breaker_failure_threshold: int
+    circuit_breaker_recovery_seconds: int
+    exact_cache_ttl_seconds: int
+    default_rate_limit_capacity: int
+    default_rate_limit_refill_per_sec: float
+    allow_dev_passthrough_auth: bool
 
 
 def _format_bucket_start(ts: datetime, bucket: Literal["hour", "day"]) -> str:
@@ -242,3 +324,182 @@ async def get_provider_breakdown(
         )
         for row in rows
     ]
+
+
+@router.get("/logs", response_model=list[RequestLogItemResponse])
+async def get_request_logs(
+    project_id: str | None = Query(default=None),
+    hours: int | None = Query(default=None, ge=1, le=2160),
+    outcome: Literal["all", "hit", "miss", "loop", "inject", "failover"] = Query(default="all"),
+    search: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: AsyncSession = Depends(get_db_session),
+) -> list[RequestLogItemResponse]:
+    """Return live RequestLog entries filtered by project, window, outcome, and search."""
+    stmt = select(RequestLog).order_by(RequestLog.created_at.desc())
+    if project_id is not None:
+        stmt = stmt.where(RequestLog.project_id == project_id)
+    if hours is not None:
+        cutoff = datetime.now(UTC) - timedelta(hours=hours)
+        stmt = stmt.where(RequestLog.created_at >= cutoff)
+
+    rows = (await db.execute(stmt)).scalars().all()
+    query = search.strip().lower() if search else ""
+
+    filtered: list[RequestLogItemResponse] = []
+    for entry in rows:
+        reason = (entry.blocked_reason or "").lower()
+        if outcome == "hit" and not entry.cache_hit:
+            continue
+        if outcome == "miss" and (entry.cache_hit or entry.blocked_reason is not None):
+            continue
+        if outcome == "loop" and "loop" not in reason:
+            continue
+        if outcome == "inject" and "inject" not in reason:
+            continue
+        if outcome == "failover" and entry.provider_used != "fallback_provider":
+            continue
+
+        if query:
+            haystack = " ".join(
+                [
+                    entry.request_id,
+                    entry.session_id or "",
+                    entry.model,
+                    entry.provider_used,
+                    entry.blocked_reason or "",
+                ]
+            ).lower()
+            if query not in haystack:
+                continue
+
+        filtered.append(RequestLogItemResponse.model_validate(entry))
+        if len(filtered) >= limit:
+            break
+
+    return filtered
+
+
+@router.get("/circuit-breakers", response_model=CircuitBreakerOverviewResponse)
+async def get_circuit_breaker_overview(
+    project_id: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db_session),
+) -> CircuitBreakerOverviewResponse:
+    """Return live provider circuit breaker states, metrics, and transition events."""
+    settings = get_settings()
+
+    events_stmt = select(CircuitBreakerEvent).order_by(CircuitBreakerEvent.triggered_at.desc())
+    if project_id is not None:
+        events_stmt = events_stmt.where(CircuitBreakerEvent.project_id == project_id)
+    event_rows = (await db.execute(events_stmt)).scalars().all()
+
+    logs_stmt = select(RequestLog)
+    if project_id is not None:
+        logs_stmt = logs_stmt.where(RequestLog.project_id == project_id)
+    log_rows = (await db.execute(logs_stmt)).scalars().all()
+
+    latest_event_by_provider: dict[str, CircuitBreakerEvent] = {}
+    for ev in event_rows:
+        if ev.provider_name not in latest_event_by_provider:
+            latest_event_by_provider[ev.provider_name] = ev
+
+    stats_by_provider: dict[str, dict[str, float]] = defaultdict(
+        lambda: {"requests": 0, "errors": 0, "latency_sum": 0.0}
+    )
+    for log in log_rows:
+        bucket = stats_by_provider[log.provider_used]
+        bucket["requests"] += 1
+        bucket["latency_sum"] += float(log.latency_ms)
+        if log.status_code >= 400:
+            bucket["errors"] += 1
+
+    configured_names = ["primary_mock_llm"]
+    if settings.fallback_provider_url != settings.primary_provider_url:
+        configured_names.append("fallback_provider")
+    for name in list(latest_event_by_provider.keys()) + list(stats_by_provider.keys()):
+        if name not in configured_names and name not in ("none", "cache"):
+            configured_names.append(name)
+
+    providers: list[ProviderCircuitStatusResponse] = []
+    for name in configured_names:
+        latest_ev = latest_event_by_provider.get(name)
+        st = stats_by_provider.get(name)
+        reqs = int(st["requests"]) if st else 0
+        errs = int(st["errors"]) if st else 0
+        avg_lat = round(st["latency_sum"] / reqs, 2) if (st and reqs > 0) else 0.0
+        providers.append(
+            ProviderCircuitStatusResponse(
+                provider_name=name,
+                state=latest_ev.new_state if latest_ev else "CLOSED",
+                requests=reqs,
+                error_count=errs,
+                avg_latency_ms=avg_lat,
+                last_reason=latest_ev.reason if latest_ev else None,
+                last_transition_at=latest_ev.triggered_at if latest_ev else None,
+            )
+        )
+
+    return CircuitBreakerOverviewResponse(
+        providers=providers,
+        events=[CircuitBreakerEventResponse.model_validate(ev) for ev in event_rows[:20]],
+    )
+
+
+@router.get("/events", response_model=list[HighValueEventResponse])
+async def get_recent_high_value_events(
+    project_id: str | None = Query(default=None),
+    limit: int = Query(default=10, ge=1, le=50),
+    db: AsyncSession = Depends(get_db_session),
+) -> list[HighValueEventResponse]:
+    """Return recent notable gateway events derived live from RequestLog."""
+    stmt = select(RequestLog).order_by(RequestLog.created_at.desc())
+    if project_id is not None:
+        stmt = stmt.where(RequestLog.project_id == project_id)
+
+    rows = (await db.execute(stmt)).scalars().all()
+    events: list[HighValueEventResponse] = []
+    for entry in rows[:limit]:
+        if entry.blocked_reason:
+            severity: Literal["error", "success", "warning", "primary"] = "error"
+            msg = f"Blocked ({entry.blocked_reason}) — {entry.session_id or entry.request_id}"
+        elif entry.cache_hit:
+            severity = "success"
+            sim_str = f"{entry.similarity_score:.2f} sim, " if entry.similarity_score is not None else ""
+            msg = f"{entry.cache_tier.upper()} Cache Hit ({sim_str}{entry.latency_ms:.0f}ms)"
+        elif entry.provider_used == "fallback_provider":
+            severity = "primary"
+            msg = f"Provider failover to {entry.provider_used} ({entry.latency_ms:.0f}ms)"
+        else:
+            severity = "primary"
+            msg = f"Upstream {entry.provider_used} ({entry.model}, {entry.latency_ms:.0f}ms)"
+
+        events.append(
+            HighValueEventResponse(
+                id=entry.id,
+                severity=severity,
+                message=msg,
+                blocked_reason=entry.blocked_reason,
+                cache_tier=entry.cache_tier,
+                provider_used=entry.provider_used,
+                latency_ms=round(float(entry.latency_ms), 2),
+                saved_usd=round(float(entry.saved_usd), 6),
+                created_at=entry.created_at,
+            )
+        )
+    return events
+
+
+@router.get("/policies", response_model=GatewayPolicyConfigResponse)
+async def get_gateway_policies() -> GatewayPolicyConfigResponse:
+    """Return active runtime gateway policy thresholds from Settings."""
+    settings = get_settings()
+    return GatewayPolicyConfigResponse(
+        semantic_similarity_threshold=settings.semantic_similarity_threshold,
+        loop_detection_window=settings.loop_detection_window,
+        circuit_breaker_failure_threshold=settings.circuit_breaker_failure_threshold,
+        circuit_breaker_recovery_seconds=settings.circuit_breaker_recovery_seconds,
+        exact_cache_ttl_seconds=settings.exact_cache_ttl_seconds,
+        default_rate_limit_capacity=settings.default_rate_limit_capacity,
+        default_rate_limit_refill_per_sec=settings.default_rate_limit_refill_per_sec,
+        allow_dev_passthrough_auth=settings.allow_dev_passthrough_auth,
+    )
