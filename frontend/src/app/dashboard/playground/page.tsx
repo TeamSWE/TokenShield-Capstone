@@ -104,7 +104,7 @@ export default function LivePlaygroundPage() {
         detail:
           typeof res.errorDetail === "string"
             ? res.errorDetail
-            : "Gateway API unreachable on http://localhost:8000",
+            : `Gateway API unreachable on ${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}`,
       });
     }
   };
