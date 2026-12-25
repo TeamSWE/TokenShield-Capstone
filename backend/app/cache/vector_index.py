@@ -9,9 +9,13 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-import hnswlib
 import httpx
 import numpy as np
+
+try:
+    import hnswlib  # type: ignore[import-not-found]
+except ImportError:
+    hnswlib = None  # Pure-NumPy cosine fallback when hnswlib is omitted (e.g. Render 512MB)
 
 from app.cache.intent_verifier import IntentVerifier
 from app.schemas.gateway import ChatCompletionResponse, GatewayContext
@@ -50,25 +54,32 @@ class _VectorEntry:
 
 
 class _TenantHNSWStore:
-    """Per-tenant isolated hnswlib index and payload map."""
+    """Per-tenant isolated vector index (hnswlib when available, pure-NumPy cosine fallback)."""
 
     def __init__(self, dim: int, initial_capacity: int = 1024, ef_search: int = 50) -> None:
         self.dim = dim
         self.capacity = initial_capacity
         self.lock = threading.Lock()
-        self.index = hnswlib.Index(space="cosine", dim=dim)
-        self.index.init_index(max_elements=initial_capacity, ef_construction=100, M=16)
-        self.index.set_ef(ef_search)
         self.entries: dict[int, _VectorEntry] = {}
         self.next_id = 0
+        self._vectors: list[np.ndarray] = []
+        if hnswlib is not None:
+            self.index = hnswlib.Index(space="cosine", dim=dim)
+            self.index.init_index(max_elements=initial_capacity, ef_construction=100, M=16)
+            self.index.set_ef(ef_search)
+        else:
+            self.index = None
 
     def add(self, vector: np.ndarray, entry: _VectorEntry) -> int:
         with self.lock:
-            if self.next_id >= self.capacity:
-                self.capacity *= 2
-                self.index.resize_index(self.capacity)
             item_id = self.next_id
-            self.index.add_items(vector.reshape(1, -1), np.array([item_id], dtype=np.int64))
+            if self.index is not None:
+                if self.next_id >= self.capacity:
+                    self.capacity *= 2
+                    self.index.resize_index(self.capacity)
+                self.index.add_items(vector.reshape(1, -1), np.array([item_id], dtype=np.int64))
+            else:
+                self._vectors.append(vector.astype(np.float32).reshape(-1))
             self.entries[item_id] = entry
             self.next_id += 1
             return item_id
@@ -79,13 +90,27 @@ class _TenantHNSWStore:
             if count == 0:
                 return []
             k = min(top_k, count)
-            labels, distances = self.index.knn_query(vector.reshape(1, -1), k=k)
-            results: list[tuple[_VectorEntry, float]] = []
-            for label, dist in zip(labels[0], distances[0], strict=True):
-                entry = self.entries.get(int(label))
+            if self.index is not None:
+                labels, distances = self.index.knn_query(vector.reshape(1, -1), k=k)
+                results: list[tuple[_VectorEntry, float]] = []
+                for label, dist in zip(labels[0], distances[0], strict=True):
+                    entry = self.entries.get(int(label))
+                    if entry is None:
+                        continue
+                    similarity = max(0.0, min(1.0, 1.0 - float(dist)))
+                    results.append((entry, similarity))
+                return results
+
+            # Pure-NumPy cosine similarity fallback (vectors are already L2-normalized)
+            matrix = np.vstack(self._vectors)
+            scores = matrix @ vector.astype(np.float32).reshape(-1)
+            top_indices = np.argsort(scores)[::-1][:k]
+            results = []
+            for idx in top_indices:
+                entry = self.entries.get(int(idx))
                 if entry is None:
                     continue
-                similarity = max(0.0, min(1.0, 1.0 - float(dist)))
+                similarity = max(0.0, min(1.0, float(scores[int(idx)])))
                 results.append((entry, similarity))
             return results
 

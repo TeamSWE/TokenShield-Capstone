@@ -82,3 +82,47 @@ async def test_gemini_and_lightweight_embedding_backends() -> None:
     lw_vec = lightweight_index.encode("Hello lightweight embeddings")
     assert lw_vec.shape == (384,)
     assert pytest.approx(float(np.linalg.norm(lw_vec)), abs=1e-4) == 1.0
+
+
+@pytest.mark.asyncio
+async def test_vector_index_pure_numpy_fallback_when_hnswlib_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.cache.vector_index as vi
+
+    monkeypatch.setattr(vi, "hnswlib", None)
+    index = SemanticVectorIndex(embedding_backend="lightweight", similarity_threshold=0.80)
+    from app.schemas.gateway import (
+        ChatChoice,
+        ChatCompletionResponse,
+        TokenShieldMeta,
+        UsageInfo,
+    )
+
+    ctx1 = GatewayContext.from_request(
+        ChatCompletionRequest(
+            model="gpt-4o-mini",
+            messages=(ChatMessage(role="user", content="What is TokenShield?"),),
+        )
+    ).model_copy(update={"prompt_text": "What is TokenShield?"})
+
+    resp1 = ChatCompletionResponse(
+        id="chatcmpl-1",
+        created=1735000000,
+        model="gpt-4o-mini",
+        choices=(ChatChoice(index=0, message=ChatMessage(role="assistant", content="An AI gateway")),),
+        usage=UsageInfo(prompt_tokens=5, completion_tokens=3, total_tokens=8),
+        tokenshield_meta=TokenShieldMeta(provider_used="mock"),
+    )
+    await index.store(ctx1, resp1)
+
+    ctx2 = GatewayContext.from_request(
+        ChatCompletionRequest(
+            model="gpt-4o-mini",
+            messages=(ChatMessage(role="user", content="What is TokenShield?"),),
+        )
+    ).model_copy(update={"prompt_text": "What is TokenShield?"})
+
+    hit_ctx = await index.lookup(ctx2)
+    assert hit_ctx.cache_hit is True
+    assert hit_ctx.cache_tier == "semantic"
