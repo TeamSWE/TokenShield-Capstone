@@ -1,7 +1,8 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { fetchHealth, fetchProjects } from "@/lib/api";
+import { fetchHealth } from "@/lib/api";
+import { useProjects } from "@/lib/project-context";
 import type { ApiKeyIssued, HealthResponse, ProjectResponse, TimeRange } from "@/lib/types";
 
 interface TokenShieldContextValue {
@@ -27,48 +28,35 @@ interface TokenShieldContextValue {
 const TokenShieldContext = createContext<TokenShieldContextValue | null>(null);
 
 export function TokenShieldProvider({ children }: { children: React.ReactNode }) {
-  const [projects, setProjects] = useState<ProjectResponse[]>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [projectsLive, setProjectsLive] = useState<boolean>(false);
-  const [loadingProjects, setLoadingProjects] = useState<boolean>(true);
-  const [backendError, setBackendError] = useState<string | null>(null);
+  const {
+    projects,
+    activeProject,
+    setActiveProjectId,
+    refreshProjects,
+    isLoading,
+    projectsLive,
+    backendError,
+  } = useProjects();
+
   const [timeRange, setTimeRange] = useState<TimeRange>("24h");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLive, setHealthLive] = useState<boolean>(false);
   const [isCreateKeyModalOpen, setIsCreateKeyModalOpen] = useState<boolean>(false);
   const [lastIssuedKey, setLastIssuedKey] = useState<ApiKeyIssued | null>(null);
 
-  const refreshMetadata = useCallback(async () => {
-    setLoadingProjects(true);
-    const [healthRes, projRes] = await Promise.all([fetchHealth(), fetchProjects()]);
-
+  const refreshHealth = useCallback(async () => {
+    const healthRes = await fetchHealth();
     setHealth(healthRes.data);
     setHealthLive(healthRes.live);
-
-    if (projRes.live) {
-      setProjects(projRes.data);
-      setProjectsLive(true);
-      setBackendError(null);
-      setSelectedProjectId((prev) =>
-        prev && projRes.data.some((p) => p.id === prev) ? prev : (projRes.data[0]?.id ?? null)
-      );
-    } else {
-      setProjects([]);
-      setProjectsLive(false);
-      setSelectedProjectId(null);
-      setBackendError(projRes.error ?? "Backend API unreachable");
-    }
-    setLoadingProjects(false);
   }, []);
 
   useEffect(() => {
-    void refreshMetadata();
-  }, [refreshMetadata]);
+    void refreshHealth();
+  }, [refreshHealth]);
 
-  const selectedProject = useMemo(
-    () => projects.find((p) => p.id === selectedProjectId) ?? projects[0] ?? null,
-    [projects, selectedProjectId]
-  );
+  const refreshMetadata = useCallback(async () => {
+    await Promise.all([refreshHealth(), refreshProjects()]);
+  }, [refreshHealth, refreshProjects]);
 
   const openCreateKeyModal = useCallback(() => setIsCreateKeyModalOpen(true), []);
   const closeCreateKeyModal = useCallback(() => setIsCreateKeyModalOpen(false), []);
@@ -76,11 +64,11 @@ export function TokenShieldProvider({ children }: { children: React.ReactNode })
   const value = useMemo<TokenShieldContextValue>(
     () => ({
       projects,
-      selectedProject,
-      selectedProjectId: selectedProject?.id ?? null,
-      setSelectedProjectId,
+      selectedProject: activeProject,
+      selectedProjectId: activeProject?.id ?? null,
+      setSelectedProjectId: setActiveProjectId,
       projectsLive,
-      loadingProjects,
+      loadingProjects: isLoading,
       backendError,
       timeRange,
       setTimeRange,
@@ -95,9 +83,10 @@ export function TokenShieldProvider({ children }: { children: React.ReactNode })
     }),
     [
       projects,
-      selectedProject,
+      activeProject,
+      setActiveProjectId,
       projectsLive,
-      loadingProjects,
+      isLoading,
       backendError,
       timeRange,
       health,

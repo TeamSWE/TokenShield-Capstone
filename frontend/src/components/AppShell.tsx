@@ -8,6 +8,7 @@ import {
   Check,
   ChevronsUpDown,
   Copy,
+  FolderKanban,
   Gauge,
   KeyRound,
   LogOut,
@@ -21,11 +22,13 @@ import {
 } from "lucide-react";
 import { createApiKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useProjects } from "@/lib/project-context";
 import type { TimeRange } from "@/lib/types";
 import { useTokenShield } from "./TokenShieldContext";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "FinOps Overview",
+  "/dashboard/projects": "Projects & Workspaces",
   "/dashboard/playground": "Live Demo Playground",
   "/dashboard/logs": "Request & Security Audit Logs",
   "/dashboard/keys": "API Keys & Budget Guardrails",
@@ -37,6 +40,7 @@ const TIME_RANGES: TimeRange[] = ["1h", "24h", "7d", "30d"];
 
 const NAV_LINKS = [
   { href: "/dashboard", label: "FinOps Overview", icon: Activity, key: "overview" },
+  { href: "/dashboard/projects", label: "Projects", icon: FolderKanban, key: "projects" },
   { href: "/dashboard/playground", label: "Live Playground", icon: Terminal, key: "playground" },
   { href: "/dashboard/logs", label: "Request Logs", icon: ReceiptText, key: "logs" },
   { href: "/dashboard/keys", label: "API Keys & Budgets", icon: KeyRound, key: "keys" },
@@ -60,6 +64,7 @@ function SidebarNav({ pathname }: { pathname: string }) {
 
   const isNavActive = (key: string) => {
     if (key === "overview") return pathname === "/dashboard";
+    if (key === "projects") return pathname.startsWith("/dashboard/projects");
     if (key === "playground") return pathname.startsWith("/dashboard/playground");
     if (key === "logs") return pathname.startsWith("/dashboard/logs");
     if (key === "keys") return pathname.startsWith("/dashboard/keys");
@@ -105,6 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { session, hydrated, signOut } = useAuth();
+  const { organization } = useProjects();
 
   useEffect(() => {
     if (hydrated && !session) {
@@ -223,7 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <ChevronsUpDown className="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true" />
             </button>
 
-            {projectMenuOpen && projects.length > 0 && (
+            {projectMenuOpen && (
               <div
                 role="listbox"
                 aria-label="Select Project"
@@ -231,6 +237,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 {projects.map((proj) => {
                   const active = proj.id === selectedProject?.id;
+                  const envShort =
+                    proj.environment === "production"
+                      ? "PROD"
+                      : proj.environment === "staging"
+                        ? "STG"
+                        : "DEV";
+                  const envBadgeClass =
+                    proj.environment === "production"
+                      ? "bg-success-container text-on-success-container"
+                      : proj.environment === "staging"
+                        ? "bg-warning-container text-on-warning-container"
+                        : "bg-surface text-on-surface-muted border border-border";
                   return (
                     <button
                       key={proj.id}
@@ -241,17 +259,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         setSelectedProjectId(proj.id);
                         setProjectMenuOpen(false);
                       }}
-                      className={`w-full px-3 py-1.5 text-left flex items-center justify-between font-label text-label-lg transition-colors ${
+                      className={`w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 font-label text-label-sm transition-colors ${
                         active
                           ? "bg-primary-container text-on-primary-container"
                           : "text-on-surface-muted hover:bg-surface hover:text-on-surface"
                       }`}
                     >
                       <span className="truncate">{proj.name}</span>
-                      {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className={`font-mono text-[10px] px-1.5 py-0.5 rounded ${envBadgeClass}`}>
+                          {envShort}
+                        </span>
+                        {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </div>
                     </button>
                   );
                 })}
+                <div className="mt-1 pt-1 border-t border-border">
+                  <Link
+                    href="/dashboard/projects?new=1"
+                    onClick={() => setProjectMenuOpen(false)}
+                    className="w-full px-3 py-1.5 flex items-center gap-1.5 font-label text-label-sm text-primary hover:bg-surface transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Create New Project</span>
+                  </Link>
+                </div>
               </div>
             )}
           </div>
@@ -291,8 +324,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             role="status"
             className="inline-flex items-center justify-between px-2.5 py-1 rounded bg-surface-elevated text-on-surface-muted border border-border w-full"
           >
-            <span className="font-label text-label-sm">
-              {projectsLive ? "Live SaaS Control Plane" : "Waiting for Backend"}
+            <span className="font-label text-label-sm truncate">
+              {organization?.name || (projectsLive ? "Live SaaS Control Plane" : "Waiting for Backend")}
             </span>
           </div>
 
