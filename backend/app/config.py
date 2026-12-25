@@ -66,7 +66,12 @@ class Settings(BaseSettings):
     semantic_similarity_threshold: float = 0.88
     embedding_backend: Literal["local", "gemini", "lightweight"] = "local"
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
-    gemini_api_key: str = ""
+    gemini_api_key: str | None = None
+    openai_api_key: str | None = None
+
+    # Hybrid Live Playground Demo Fallback
+    playground_default_provider: Literal["gemini", "openai", "mock"] = "gemini"
+    playground_rate_limit_per_min: int = 20
 
     # Resilience (Sub-Group 3)
     loop_detection_window: int = 5

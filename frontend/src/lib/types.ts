@@ -230,6 +230,15 @@ export interface TokenShieldMeta {
   saved_usd: number;
   blocked_reason: string | null;
   provider_used: string;
+  key_source?: "byok" | "env_demo" | "mock" | "cache" | "none";
+}
+
+export interface PlaygroundStatusResponse {
+  has_byok: boolean;
+  available_env_providers: string[];
+  default_provider: string;
+  rate_limit_per_min: number;
+  active_source: "byok" | "env_demo" | "mock";
 }
 
 export interface ChatCompletionResponsePayload {
