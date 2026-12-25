@@ -29,7 +29,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Initialize shared async clients (HTTP, Redis) and dispose cleanly on shutdown."""
     settings = get_settings()
     app.state.http_client = httpx.AsyncClient(timeout=settings.provider_timeout_seconds)
-    app.state.redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
+    app.state.redis_client = aioredis.from_url(
+        settings.redis_url,
+        decode_responses=True,
+        health_check_interval=30,
+        socket_keepalive=True,
+        socket_connect_timeout=5.0,
+        socket_timeout=5.0,
+        retry_on_timeout=True,
+    )
     yield
     await app.state.http_client.aclose()
     await app.state.redis_client.aclose()
