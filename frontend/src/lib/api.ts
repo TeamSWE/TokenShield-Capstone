@@ -46,7 +46,7 @@ export interface ApiResult<T> {
 async function requestJson<T>(
   path: string,
   init: RequestInit = {},
-  timeoutMs = 3500
+  timeoutMs = 15000
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -81,7 +81,7 @@ async function requestJson<T>(
 
 export async function fetchHealth(): Promise<ApiResult<HealthResponse | null>> {
   try {
-    const data = await requestJson<HealthResponse>("/health", { method: "GET" }, 2500);
+    const data = await requestJson<HealthResponse>("/health", { method: "GET" }, 15000);
     return { data, live: true };
   } catch (err) {
     return {
@@ -346,7 +346,7 @@ export async function sendPlaygroundCompletion(
   errorDetail?: Record<string, unknown> | string;
 }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 30000);
   try {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
