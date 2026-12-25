@@ -6,9 +6,44 @@ html,
 body {
   background-color: #09090B;
   color: #FAFAFA;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 * {
   scrollbar-width: thin;
   scrollbar-color: #27272A #09090B;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

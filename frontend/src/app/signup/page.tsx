@@ -136,7 +136,7 @@ function SignupFormContent() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Enter your name"
-                className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+                className="w-full h-12 md:h-auto bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
               />
               <Check
                 className={`w-3.5 h-3.5 shrink-0 ${
@@ -158,7 +158,7 @@ function SignupFormContent() {
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
                 placeholder="Production-Bot"
-                className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+                className="w-full h-12 md:h-auto bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
               />
               <Check
                 className={`w-3.5 h-3.5 shrink-0 ${
@@ -181,7 +181,7 @@ function SignupFormContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
-              className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+              className="w-full h-12 md:h-auto bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
             />
             <Check
               className={`w-3.5 h-3.5 shrink-0 ${
@@ -205,7 +205,7 @@ function SignupFormContent() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+              className="w-full h-12 md:h-auto bg-transparent py-1.5 pr-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
             />
             <button
               type="button"

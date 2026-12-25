@@ -15,7 +15,7 @@ export function HeroSection() {
   return (
     <section id="how-it-works" className="relative border-b border-border/80">
       {/* Full-Screen Unobstructed Looping Video Frame */}
-      <div className="relative z-10 w-full h-screen min-h-[640px] overflow-hidden bg-[#09090B]">
+      <div className="relative z-10 w-full h-[78svh] sm:h-[100svh] min-h-[480px] overflow-hidden bg-[#09090B]">
         {!showFallback && (
           <div className="absolute inset-0 z-0 overflow-hidden bg-[#09090B]">
             {!desktopFailed && (
@@ -69,16 +69,16 @@ export function HeroSection() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
           <Link
             href="/signup"
-            className="inline-flex items-center px-5 py-3 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity"
+            className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center px-6 py-3 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 active:opacity-80 transition-opacity"
           >
             Get API Key
           </Link>
           <Link
             href="/docs"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded bg-surface border border-border text-on-surface font-label text-label-lg hover:bg-surface-elevated hover:border-primary/50 transition-colors"
+            className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-surface border border-border text-on-surface font-label text-label-lg hover:bg-surface-elevated hover:border-primary/50 active:opacity-80 transition-colors"
           >
             <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
             <span>Read the Docs</span>

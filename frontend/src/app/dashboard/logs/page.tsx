@@ -164,7 +164,7 @@ export default function RequestLogsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Outcome filters">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Outcome filters">
           {FILTER_PILLS.map((pill) => {
             const pressed = outcomeFilter === pill.id;
             return (
@@ -173,7 +173,7 @@ export default function RequestLogsPage() {
                 type="button"
                 aria-pressed={pressed}
                 onClick={() => setOutcomeFilter(pill.id)}
-                className={`px-2.5 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                className={`px-3 py-1.5 rounded-full border font-label text-label-sm whitespace-nowrap shrink-0 transition-colors ${
                   pressed
                     ? "bg-primary-container border-primary text-on-primary-container"
                     : "bg-canvas border-border text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface"
@@ -194,8 +194,59 @@ export default function RequestLogsPage() {
       >
         <section
           aria-label="Audit Log Entries"
-          className="w-full min-w-0 overflow-x-auto bg-surface border border-border rounded-md"
+          className="w-full min-w-0 bg-surface border border-border rounded-md overflow-hidden"
         >
+          {/* Mobile Hairline List (< md) */}
+          <div className="md:hidden divide-y divide-border">
+            {logs.length === 0 ? (
+              <div className="px-4 py-10 text-center font-mono text-mono-sm text-on-surface-muted">
+                {loading
+                  ? "Loading live RequestLog entries from PostgreSQL..."
+                  : "No RequestLog rows match the current filter."}
+              </div>
+            ) : (
+              logs.map((row) => {
+                const badge = formatOutcomeBadge(row);
+                const isSelected = selectedEntry?.id === row.id && inspectorOpen;
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(row.id);
+                      setInspectorOpen(true);
+                    }}
+                    className={`w-full text-left px-4 py-3.5 flex flex-col gap-1.5 active:opacity-75 transition-colors ${
+                      isSelected ? "bg-surface-elevated" : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-mono-sm text-on-surface truncate">
+                        {row.session_id || row.request_id}
+                      </span>
+                      <span className={`font-mono text-[11px] px-2 py-0.5 rounded-full shrink-0 ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-on-surface-muted tabular-nums">
+                      <span className="truncate">{row.model} / {row.provider_used}</span>
+                      <span className="shrink-0">
+                        {Math.round(row.latency_ms)}ms /{" "}
+                        <span className={row.saved_usd > 0 ? "text-success" : "text-on-surface"}>
+                          {row.saved_usd > 0
+                            ? `+$${row.saved_usd.toFixed(4)}`
+                            : `$${row.cost_usd.toFixed(4)}`}
+                        </span>
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className="hidden md:block w-full overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border bg-surface-elevated">
@@ -285,13 +336,20 @@ export default function RequestLogsPage() {
               )}
             </tbody>
           </table>
+          </div>
         </section>
 
         {inspectorOpen && selectedEntry && (
-          <aside
-            aria-label="Selected Request Inspector"
-            className="bg-surface border border-border rounded-md p-4 flex flex-col gap-4"
+          <div
+            className="fixed inset-0 z-50 lg:static bg-black/70 lg:bg-transparent backdrop-blur-sm lg:backdrop-blur-none flex items-end lg:block"
+            onClick={() => setInspectorOpen(false)}
           >
+            <aside
+              aria-label="Selected Request Inspector"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full bg-surface border-t lg:border border-border rounded-t-2xl lg:rounded-md max-h-[88svh] lg:max-h-none overflow-y-auto overscroll-contain pb-safe lg:pb-4 p-4 flex flex-col gap-4"
+            >
+              <div className="lg:hidden w-10 h-1 rounded-full bg-border mx-auto" aria-hidden="true" />
             <header className="flex items-start justify-between gap-2 pb-3 border-b border-border">
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -373,7 +431,8 @@ export default function RequestLogsPage() {
                 <code>{JSON.stringify(selectedEntry, null, 2)}</code>
               </pre>
             </div>
-          </aside>
+            </aside>
+          </div>
         )}
       </div>
     </>

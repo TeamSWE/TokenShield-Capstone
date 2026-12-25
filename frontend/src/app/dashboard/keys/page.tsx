@@ -332,7 +332,56 @@ export default function ApiKeysAndBudgetsPage() {
           </p>
         </div>
 
-        <div className="w-full overflow-x-auto bg-surface border border-border rounded-md">
+        {/* Mobile Native List View */}
+        <div className="md:hidden divide-y divide-border bg-surface border border-border rounded-md">
+          {keys.length === 0 ? (
+            <div className="px-4 py-8 text-center font-mono text-mono-sm text-on-surface-muted">
+              {loadingKeys
+                ? "Loading API keys from PostgreSQL..."
+                : "No API keys issued for this project yet."}
+            </div>
+          ) : (
+            keys.map((k) => (
+              <div
+                key={k.id}
+                className="flex items-center justify-between gap-3 px-4 py-3.5"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-title text-title-sm text-on-surface truncate">
+                      {k.name}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full font-mono text-[10px] shrink-0 ${
+                        k.is_active
+                          ? "bg-success-container text-on-success-container"
+                          : "bg-error-container text-on-error-container"
+                      }`}
+                    >
+                      {k.is_active ? "ACTIVE" : "REVOKED"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                    <span>{k.key_prefix}••••</span>
+                    <span>Created {k.created_at.slice(0, 10)}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={!k.is_active}
+                  aria-label={`Revoke ${k.name} key`}
+                  onClick={() => handleRevoke(k.id)}
+                  className="p-2.5 rounded-md text-on-surface-muted hover:text-error hover:bg-error-container disabled:opacity-40 transition-colors shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center"
+                >
+                  <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block w-full overflow-x-auto bg-surface border border-border rounded-md">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border bg-surface-elevated">

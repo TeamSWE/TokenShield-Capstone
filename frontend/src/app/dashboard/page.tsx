@@ -162,9 +162,9 @@ export default function FinOpsOverviewPage() {
       {/* 1. Top KPI Row (4 equal-width cards) */}
       <section
         aria-label="Key FinOps Metrics"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-gutter-md items-stretch"
       >
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-3">
+        <article className="h-full bg-surface border border-border rounded-md p-3.5 sm:p-5 flex flex-col justify-between gap-2 sm:gap-3 min-w-0">
           <header className="flex items-center justify-between gap-2">
             <h2 className="font-label text-label-sm uppercase text-on-surface-muted">
               Total API Spend

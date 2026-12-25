@@ -103,10 +103,33 @@ export default function DocsPage() {
   };
 
   return (
-    <div className="py-14 bg-transparent">
+    <div className="py-8 lg:py-14 bg-transparent">
+      {/* Mobile Sticky Horizontal Section Jump Bar (< lg) */}
+      <div className="lg:hidden sticky top-16 z-20 bg-[#09090B]/95 backdrop-blur-md border-b border-border px-4 py-2.5 mb-6">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {DOC_SECTIONS.map((sec) => {
+            const active = activeSection === sec.id;
+            return (
+              <a
+                key={sec.id}
+                href={`#${sec.id}`}
+                onClick={() => setActiveSection(sec.id)}
+                className={`px-3 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap shrink-0 border transition-colors ${
+                  active
+                    ? "bg-primary-container border-primary text-on-primary-container"
+                    : "bg-surface border-border text-on-surface-muted"
+                }`}
+              >
+                {sec.label}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-8 items-start">
-        {/* Sticky Left Sidebar */}
-        <aside className="lg:sticky lg:top-24 bg-[#111114]/80 backdrop-blur-md border border-border rounded-md p-3 flex flex-col gap-1">
+        {/* Desktop Sticky Left Sidebar (>= lg) */}
+        <aside className="hidden lg:flex lg:sticky lg:top-24 bg-[#111114]/80 backdrop-blur-md border border-border rounded-md p-3 flex-col gap-1">
           <div className="flex items-center gap-2 px-2.5 py-2 border-b border-border mb-1">
             <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
             <span className="font-title text-title-sm text-on-surface">Developer Docs</span>
