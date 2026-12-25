@@ -71,6 +71,7 @@ class TokenShieldMeta(BaseModel):
     saved_usd: float = Field(default=0.0, ge=0.0)
     blocked_reason: str | None = None
     provider_used: str = "none"
+    key_source: Literal["byok", "env_demo", "mock", "cache", "none"] = "none"
 
 
 class ChatCompletionResponse(BaseModel):

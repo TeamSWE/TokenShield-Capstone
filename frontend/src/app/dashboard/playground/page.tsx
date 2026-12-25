@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, Check, FastForward, Minus, Play, Zap } from "lucide-react";
 import { useTokenShield } from "@/components/TokenShieldContext";
-import { sendPlaygroundCompletion } from "@/lib/api";
+import { fetchPlaygroundStatus, sendPlaygroundCompletion } from "@/lib/api";
 import { PLAYGROUND_SCENARIOS } from "@/lib/mockData";
-import type { ChatCompletionResponsePayload, PlaygroundScenario } from "@/lib/types";
+import type {
+  ChatCompletionResponsePayload,
+  PlaygroundScenario,
+  PlaygroundStatusResponse,
+} from "@/lib/types";
 
 function HighlightedText({ text, highlight, tone }: { text: string; highlight?: string; tone: "success" | "error" | "warning" }) {
   if (!highlight || !text.includes(highlight)) {
@@ -53,6 +58,25 @@ export default function LivePlaygroundPage() {
   const [sending, setSending] = useState(false);
   const [liveResult, setLiveResult] = useState<ChatCompletionResponsePayload | null>(null);
   const [liveError, setLiveError] = useState<{ status: number; detail: string } | null>(null);
+  const [playgroundStatus, setPlaygroundStatus] = useState<PlaygroundStatusResponse | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadStatus() {
+      if (!selectedProject?.id) {
+        setPlaygroundStatus(null);
+        return;
+      }
+      const res = await fetchPlaygroundStatus(selectedProject.id);
+      if (active && res.live && res.data) {
+        setPlaygroundStatus(res.data);
+      }
+    }
+    void loadStatus();
+    return () => {
+      active = false;
+    };
+  }, [selectedProject?.id]);
 
   const handleSelectScenario = (scenario: PlaygroundScenario) => {
     setSelectedScenarioId(scenario.id);
@@ -66,11 +90,17 @@ export default function LivePlaygroundPage() {
     setSending(true);
     setLiveError(null);
 
-    const extraHeaders: Record<string, string> = {};
+    const extraHeaders: Record<string, string> = {
+      "X-Playground-Mode": "true",
+    };
+    const isFaultPreset = selectedScenarioId === "failover" || selectedScenarioId === "loop";
     if (selectedScenarioId === "failover") {
       extraHeaders["X-Mock-Mode"] = "rate_limit";
     }
-    if (preferredProvider !== "auto") {
+    if (isFaultPreset) {
+      // Fault-injection presets route to mock simulator so they never burn real Gemini quota
+      extraHeaders["X-Preferred-Provider"] = "mock";
+    } else if (preferredProvider !== "auto") {
       extraHeaders["X-Preferred-Provider"] = preferredProvider;
     }
 
@@ -208,6 +238,45 @@ export default function LivePlaygroundPage() {
         className="bg-surface border border-border rounded-md p-4 flex flex-col justify-between gap-4"
       >
         <div className="flex flex-col gap-4">
+          {/* Active Key Source Pill */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded bg-canvas border border-border">
+            {playgroundStatus?.active_source === "byok" ? (
+              <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-success">
+                <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
+                Active Source: BYOK Vault Key
+              </span>
+            ) : playgroundStatus?.active_source === "env_demo" ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-primary">
+                  <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                  Active Source: Server Demo Key (
+                  {playgroundStatus.default_provider.charAt(0).toUpperCase() +
+                    playgroundStatus.default_provider.slice(1)}
+                  )
+                </span>
+                <Link
+                  href="/dashboard/keys"
+                  className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
+                >
+                  Add your own key &rarr;
+                </Link>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-warning">
+                  <span className="w-2 h-2 rounded-full bg-warning shrink-0" aria-hidden="true" />
+                  Active Source: Mock Simulator (No Live Key Set)
+                </span>
+                <Link
+                  href="/dashboard/keys"
+                  className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
+                >
+                  Add your own key &rarr;
+                </Link>
+              </>
+            )}
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="playground-api-key"
@@ -457,9 +526,16 @@ export default function LivePlaygroundPage() {
                 Raw JSON (tokenshield_meta)
               </button>
             </div>
-            <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-              {displayedTokens} tokens
-            </span>
+            <div className="flex items-center gap-2">
+              {liveResult?.tokenshield_meta.key_source && (
+                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-surface border border-border text-on-surface-muted">
+                  key_source: {liveResult.tokenshield_meta.key_source}
+                </span>
+              )}
+              <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                {displayedTokens} tokens
+              </span>
+            </div>
           </div>
 
           {activeTab === "completion" ? (

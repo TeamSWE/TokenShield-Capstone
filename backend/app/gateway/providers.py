@@ -1,12 +1,14 @@
-"""Upstream LLM Provider Client, BYOK Adapters & Failover Routing (Sub-Group 1)."""
+"""Upstream LLM Provider Client, BYOK Adapters, .env Demo Fallback & Failover (Sub-Group 1)."""
 
 from __future__ import annotations
 
 import logging
+import threading
 import time
+from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from fastapi import HTTPException, status
@@ -28,6 +30,8 @@ from app.security.crypto import decrypt_secret
 
 logger = logging.getLogger(__name__)
 
+KeySource = Literal["byok", "env_demo", "mock", "cache", "none"]
+
 # Simple deterministic pricing table ($ per 1K tokens) for baseline cost accounting
 _MODEL_PRICE_PER_1K_USD: dict[str, tuple[float, float]] = {
     "gpt-4o-mini": (0.00015, 0.00060),
@@ -40,12 +44,36 @@ _MODEL_PRICE_PER_1K_USD: dict[str, tuple[float, float]] = {
 _DEFAULT_PRICE_PER_1K_USD = (0.00050, 0.00150)
 
 
+class _DemoQuotaLimiter:
+    """In-memory per-project/session sliding-window limiter protecting server demo keys."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._buckets: dict[str, deque[float]] = defaultdict(deque)
+
+    def check_and_consume(self, key: str, limit_per_min: int) -> bool:
+        now = time.monotonic()
+        cutoff = now - 60.0
+        with self._lock:
+            bucket = self._buckets[key]
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if len(bucket) >= max(1, limit_per_min):
+                return False
+            bucket.append(now)
+            return True
+
+
+_demo_quota_limiter = _DemoQuotaLimiter()
+
+
 @dataclass(frozen=True)
 class _ResolvedTarget:
     """Resolved upstream HTTP target and metadata for a single provider attempt."""
 
     breaker_key: str
     provider_used: str
+    key_source: KeySource
     url: str
     headers: dict[str, str]
     model: str
@@ -99,7 +127,7 @@ def _order_credentials(
 
 
 class LLMProviderClient:
-    """Forwards cache-miss requests to BYOK or configured upstream providers (FR-GW-03)."""
+    """Forwards cache-miss requests via BYOK -> Server .env Fallback -> Mock LLM (FR-GW-03)."""
 
     def __init__(
         self,
@@ -173,42 +201,156 @@ class LLMProviderClient:
         return _ResolvedTarget(
             breaker_key=f"{provider}:{cred.id}",
             provider_used=provider,
+            key_source="byok",
             url=url,
             headers=headers,
             model=model,
         )
 
+    def _build_env_demo_targets(
+        self,
+        ctx: GatewayContext,
+        preferred_provider: str | None,
+        forward_headers: dict[str, str],
+    ) -> list[_ResolvedTarget]:
+        gemini_key = (self.settings.gemini_api_key or "").strip()
+        openai_key = (self.settings.openai_api_key or "").strip()
+        candidates: list[tuple[str, str, str, str]] = []
+
+        if gemini_key:
+            candidates.append(
+                (
+                    "gemini",
+                    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                    gemini_key,
+                    "gemini-2.0-flash",
+                )
+            )
+        if openai_key:
+            candidates.append(
+                (
+                    "openai",
+                    "https://api.openai.com/v1/chat/completions",
+                    openai_key,
+                    "gpt-4o-mini",
+                )
+            )
+
+        if not candidates:
+            return []
+
+        desired = (
+            preferred_provider.strip().lower()
+            if preferred_provider and preferred_provider.strip().lower() not in {"", "auto"}
+            else self.settings.playground_default_provider.strip().lower()
+        )
+        ordered = sorted(candidates, key=lambda c: 0 if c[0] == desired else 1)
+
+        targets: list[_ResolvedTarget] = []
+        for provider, url, api_key, default_model in ordered:
+            headers = dict(forward_headers)
+            headers["Authorization"] = f"Bearer {api_key}"
+            targets.append(
+                _ResolvedTarget(
+                    breaker_key=f"env_demo:{provider}",
+                    provider_used=provider,
+                    key_source="env_demo",
+                    url=url,
+                    headers=headers,
+                    model=_select_model_for_provider(ctx.request.model, provider, default_model),
+                )
+            )
+        return targets
+
+    def _build_internal_playground_mock(self, ctx: GatewayContext) -> ChatCompletionResponse:
+        """Deterministic in-process mock responder when external mock_llm is offline in cloud."""
+        prompt_text = ctx.prompt_text or (
+            ctx.request.messages[-1].content if ctx.request.messages else ""
+        )
+        prompt_tokens = max(4, len(prompt_text.split()) * 2)
+        completion_text = (
+            f"[Kella Mock Simulator] Simulated response for '{ctx.request.model}': "
+            f"{prompt_text[:140]}"
+        )
+        completion_tokens = max(8, len(completion_text.split()) * 2)
+        raw = {
+            "id": f"chatcmpl-mock-{ctx.request_id}",
+            "created": int(time.time()),
+            "model": ctx.request.model,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": completion_text},
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": prompt_tokens + completion_tokens,
+            },
+        }
+        return self._build_response(ctx, raw, "mock", key_source="mock")
+
     async def complete(self, ctx: GatewayContext) -> ChatCompletionResponse:
-        """Dispatch request to the first healthy BYOK or fallback upstream provider."""
+        """Dispatch cache-miss request via BYOK -> Server .env Fallback -> Mock LLM."""
         base_messages = [
             {"role": m.role, "content": m.content, **({"name": m.name} if m.name else {})}
             for m in (ctx.sanitized_messages or ctx.request.messages)
         ]
 
+        lower_headers = {k.lower(): v for k, v in ctx.extra_headers.items()}
         forward_headers = {
             k: v for k, v in ctx.extra_headers.items() if k.lower() in {"x-mock-mode", "x-mock-latency-ms"}
         }
-        preferred_provider = next(
-            (v for k, v in ctx.extra_headers.items() if k.lower() == "x-preferred-provider"),
-            None,
+        preferred_provider = lower_headers.get("x-preferred-provider")
+        use_demo_key = lower_headers.get("x-use-demo-key", "").lower() == "true"
+        playground_mode = lower_headers.get("x-playground-mode", "").lower() == "true"
+        is_mock_preset = "x-mock-mode" in lower_headers or (
+            preferred_provider is not None and preferred_provider.strip().lower() == "mock"
         )
 
-        credentials = await self._load_project_credentials(ctx.project_id)
         targets: list[_ResolvedTarget] = []
 
-        if credentials:
-            ordered = _order_credentials(credentials, preferred_provider, ctx.request.model)
-            for cred in ordered:
-                try:
-                    targets.append(self._build_byok_target(cred, ctx, forward_headers))
-                except ValueError as exc:
-                    logger.warning("Skipping BYOK credential %s (%s): %s", cred.id, cred.provider, exc)
+        # Priority 1: Project BYOK Vault
+        if not use_demo_key and not is_mock_preset:
+            credentials = await self._load_project_credentials(ctx.project_id)
+            if credentials:
+                ordered = _order_credentials(credentials, preferred_provider, ctx.request.model)
+                for cred in ordered:
+                    try:
+                        targets.append(self._build_byok_target(cred, ctx, forward_headers))
+                    except ValueError as exc:
+                        logger.warning(
+                            "Skipping BYOK credential %s (%s): %s", cred.id, cred.provider, exc
+                        )
+
+        # Priority 2: Server-Side .env Demo Fallback
+        if not targets and self.settings.allow_env_provider_fallback and not is_mock_preset:
+            env_targets = self._build_env_demo_targets(ctx, preferred_provider, forward_headers)
+            if env_targets:
+                quota_key = ctx.project_id or ctx.session_id or "global-demo"
+                if not _demo_quota_limiter.check_and_consume(
+                    quota_key, self.settings.playground_rate_limit_per_min
+                ):
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail=(
+                            f"Server demo key rate limit exceeded "
+                            f"({self.settings.playground_rate_limit_per_min}/min). "
+                            "Add your own BYOK key in API Keys & Providers for unlimited requests."
+                        ),
+                    )
+                targets.extend(env_targets)
+
+        # Priority 3: Mock LLM Fallback
         if not targets and self.settings.allow_env_provider_fallback:
             for provider_name, base_url in self._provider_candidates():
                 targets.append(
                     _ResolvedTarget(
                         breaker_key=provider_name,
                         provider_used=provider_name,
+                        key_source="mock",
                         url=f"{base_url.rstrip('/')}/v1/chat/completions",
                         headers=dict(forward_headers),
                         model=ctx.request.model,
@@ -238,7 +380,9 @@ class LLMProviderClient:
             try:
                 raw_data = await self._post_completion(target.url, payload, target.headers)
                 await self.circuit_breaker.record_success(target.breaker_key)
-                return self._build_response(ctx, raw_data, target.provider_used)
+                return self._build_response(
+                    ctx, raw_data, target.provider_used, key_source=target.key_source
+                )
             except httpx.HTTPStatusError as exc:
                 await self.circuit_breaker.record_failure(
                     target.breaker_key, exc.response.status_code
@@ -249,6 +393,9 @@ class LLMProviderClient:
                     target.breaker_key, status.HTTP_502_BAD_GATEWAY
                 )
                 last_error = exc
+
+        if playground_mode and "x-mock-mode" not in lower_headers:
+            return self._build_internal_playground_mock(ctx)
 
         if isinstance(last_error, httpx.HTTPStatusError):
             raise HTTPException(
@@ -287,6 +434,8 @@ class LLMProviderClient:
         ctx: GatewayContext,
         raw: dict[str, Any],
         provider_name: str,
+        *,
+        key_source: KeySource = "none",
     ) -> ChatCompletionResponse:
         elapsed_ms = round((time.perf_counter() - ctx.started_at_perf) * 1000.0, 3)
         usage_raw = raw.get("usage", {})
@@ -325,5 +474,6 @@ class LLMProviderClient:
                 saved_usd=0.0,
                 blocked_reason=ctx.blocked_reason,
                 provider_used=provider_name,
+                key_source=key_source,
             ),
         )

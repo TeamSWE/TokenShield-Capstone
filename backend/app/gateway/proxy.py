@@ -77,7 +77,7 @@ def get_gateway_pipeline(
             similarity_threshold=settings.semantic_similarity_threshold,
             embedding_model_name=settings.embedding_model_name,
             embedding_backend=settings.embedding_backend,
-            gemini_api_key=settings.gemini_api_key,
+            gemini_api_key=settings.gemini_api_key or "",
             http_client=http_client,
         ),
         anomaly_detector=CostAnomalyDetector(),
@@ -103,6 +103,7 @@ def _finalize_cached_response(ctx: GatewayContext) -> ChatCompletionResponse:
             "cost_usd": 0.0,
             "saved_usd": prev_meta.cost_usd or prev_meta.saved_usd,
             "provider_used": "cache",
+            "key_source": "cache",
         }
     )
     return ctx.cached_response.model_copy(update={"tokenshield_meta": updated_meta})

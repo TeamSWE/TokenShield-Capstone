@@ -10,6 +10,7 @@ import type {
   GatewayPolicyConfig,
   HealthResponse,
   LiveHighValueEvent,
+  PlaygroundStatusResponse,
   ProjectCreatePayload,
   ProjectResponse,
   ProjectUpdatePayload,
@@ -392,6 +393,23 @@ export async function fetchGatewayPolicies(): Promise<ApiResult<GatewayPolicyCon
       data: null,
       live: false,
       error: err instanceof Error ? err.message : "Failed to load gateway policies",
+    };
+  }
+}
+
+export async function fetchPlaygroundStatus(
+  projectId: string
+): Promise<ApiResult<PlaygroundStatusResponse | null>> {
+  try {
+    const data = await requestJson<PlaygroundStatusResponse>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/playground-status`
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to load playground status",
     };
   }
 }

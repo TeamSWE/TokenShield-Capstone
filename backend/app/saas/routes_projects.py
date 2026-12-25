@@ -129,6 +129,18 @@ class WorkspaceBootstrapResponse(BaseModel):
     projects: list[ProjectResponse]
 
 
+class PlaygroundStatusResponse(BaseModel):
+    """Read-only playground key-resolution status (never exposes keys or prefixes)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    has_byok: bool
+    available_env_providers: list[str]
+    default_provider: str
+    rate_limit_per_min: int
+    active_source: Literal["byok", "env_demo", "mock"]
+
+
 class ApiKeyCreateRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -449,6 +461,53 @@ async def delete_project(
     await db.delete(project)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{project_id}/playground-status", response_model=PlaygroundStatusResponse)
+async def get_playground_status(
+    project_id: str,
+    db: AsyncSession = Depends(get_db_session),
+) -> PlaygroundStatusResponse:
+    """Return active key source and available .env demo providers for the Live Playground."""
+    project = await db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    settings = get_settings()
+    creds_result = await db.execute(
+        select(ProviderCredential).where(
+            ProviderCredential.project_id == project_id,
+            ProviderCredential.is_active.is_(True),
+        )
+    )
+    active_creds = list(creds_result.scalars().all())
+    has_byok = len(active_creds) > 0
+
+    available_env: list[str] = []
+    if settings.allow_env_provider_fallback:
+        if (settings.gemini_api_key or "").strip():
+            available_env.append("gemini")
+        if (settings.openai_api_key or "").strip():
+            available_env.append("openai")
+
+    if has_byok:
+        active_source: Literal["byok", "env_demo", "mock"] = "byok"
+        default_provider = active_creds[0].provider
+    elif available_env:
+        active_source = "env_demo"
+        pref = settings.playground_default_provider.strip().lower()
+        default_provider = pref if pref in available_env else available_env[0]
+    else:
+        active_source = "mock"
+        default_provider = "mock"
+
+    return PlaygroundStatusResponse(
+        has_byok=has_byok,
+        available_env_providers=available_env,
+        default_provider=default_provider,
+        rate_limit_per_min=settings.playground_rate_limit_per_min,
+        active_source=active_source,
+    )
 
 
 @router.get("/{project_id}/keys", response_model=list[ApiKeySummaryResponse])
