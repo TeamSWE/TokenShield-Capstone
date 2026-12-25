@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -20,6 +21,7 @@ from app.saas.routes_projects import router as projects_router
 from app.saas.routes_providers import router as providers_router
 
 logger = logging.getLogger(__name__)
+_PROCESS_STARTED_AT = time.monotonic()
 
 
 @asynccontextmanager
@@ -57,6 +59,18 @@ def create_app() -> FastAPI:
     application.include_router(projects_router)
     application.include_router(providers_router)
     application.include_router(analytics_router)
+
+    @application.api_route("/ping", methods=["GET", "HEAD"], tags=["Health"])
+    async def ping() -> JSONResponse:
+        """Zero-overhead keep-alive endpoint for UptimeRobot and Render health checks."""
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "status": "ok",
+                "service": "tokenshield-gateway",
+                "uptime_seconds": int(time.monotonic() - _PROCESS_STARTED_AT),
+            },
+        )
 
     @application.get("/health", tags=["Health"])
     async def health_check() -> JSONResponse:

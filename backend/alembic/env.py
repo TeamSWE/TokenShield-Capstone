@@ -3,15 +3,17 @@ from logging.config import fileConfig
 
 from alembic import context
 from app.config import get_settings
+from app.saas.database import normalize_database_url
 from app.saas.models import Base
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
-from sqlalchemy.ext.asyncio import async_engine_from_config
+from sqlalchemy.ext.asyncio import create_async_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+_db_url, _db_connect_args = normalize_database_url(get_settings().database_url)
+config.set_main_option("sqlalchemy.url", _db_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -65,9 +67,9 @@ async def run_async_migrations() -> None:
 
     """
 
-    connectable = async_engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    connectable = create_async_engine(
+        _db_url,
+        connect_args=_db_connect_args,
         poolclass=pool.NullPool,
     )
 

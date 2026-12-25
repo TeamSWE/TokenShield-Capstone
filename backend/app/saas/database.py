@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncGenerator
+from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -20,13 +22,45 @@ from app.schemas.gateway import ChatCompletionResponse, GatewayContext
 logger = logging.getLogger(__name__)
 
 
+def normalize_database_url(raw_url: str) -> tuple[str, dict[str, Any]]:
+    """Normalize Neon/Render postgres URLs for SQLAlchemy asyncpg and extract SSL args."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+
+    parts = urlsplit(url)
+    query_pairs = parse_qsl(parts.query, keep_blank_values=True)
+    connect_args: dict[str, Any] = {}
+    filtered_pairs: list[tuple[str, str]] = []
+
+    for key, val in query_pairs:
+        lower_key = key.lower()
+        if lower_key == "sslmode":
+            if val.lower() in {"require", "verify-ca", "verify-full"}:
+                connect_args["ssl"] = "require"
+        elif lower_key == "channel_binding":
+            # asyncpg does not accept libpq's channel_binding query param
+            continue
+        else:
+            filtered_pairs.append((key, val))
+
+    clean_url = urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, urlencode(filtered_pairs), parts.fragment)
+    )
+    return clean_url, connect_args
+
+
 class DatabaseManager:
     """Manages SQLAlchemy async engine lifecycle and session creation."""
 
     def __init__(self, database_url: str) -> None:
-        self.database_url = database_url
+        normalized_url, connect_args = normalize_database_url(database_url)
+        self.database_url = normalized_url
         self.engine: AsyncEngine = create_async_engine(
-            database_url,
+            normalized_url,
+            connect_args=connect_args,
             pool_pre_ping=True,
             pool_size=10,
             max_overflow=20,

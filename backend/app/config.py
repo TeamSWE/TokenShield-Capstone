@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
+from typing import Annotated, Literal
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -21,7 +24,22 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
     backend_port: int = 8000
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, value: object) -> list[str]:
+        if isinstance(value, list):
+            return [str(item).strip() for item in value if str(item).strip()]
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return ["http://localhost:3000"]
+            if raw.startswith("["):
+                parsed = json.loads(raw)
+                return [str(item).strip() for item in parsed if str(item).strip()]
+            return [item.strip() for item in raw.split(",") if item.strip()]
+        return ["http://localhost:3000"]
 
     # Database & Cache
     database_url: str = "postgresql+asyncpg://tokenshield:tokenshield_dev_password@localhost:5432/tokenshield"
@@ -46,7 +64,9 @@ class Settings(BaseSettings):
     # Semantic Cache & Intent Verification (Sub-Group 2)
     exact_cache_ttl_seconds: int = 3600
     semantic_similarity_threshold: float = 0.88
+    embedding_backend: Literal["local", "gemini", "lightweight"] = "local"
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
+    gemini_api_key: str = ""
 
     # Resilience (Sub-Group 3)
     loop_detection_window: int = 5

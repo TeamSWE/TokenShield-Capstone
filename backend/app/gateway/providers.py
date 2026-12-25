@@ -203,7 +203,7 @@ class LLMProviderClient:
                     targets.append(self._build_byok_target(cred, ctx, forward_headers))
                 except ValueError as exc:
                     logger.warning("Skipping BYOK credential %s (%s): %s", cred.id, cred.provider, exc)
-        elif self.settings.allow_env_provider_fallback:
+        if not targets and self.settings.allow_env_provider_fallback:
             for provider_name, base_url in self._provider_candidates():
                 targets.append(
                     _ResolvedTarget(

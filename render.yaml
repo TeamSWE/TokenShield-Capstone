@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: tokenshield-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /ping
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: BYOK_ENCRYPTION_KEY
+        sync: false
+      - key: API_KEY_PEPPER
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: EMBEDDING_BACKEND
+        value: lightweight
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ALLOW_ENV_PROVIDER_FALLBACK
+        value: "true"
+      - key: ALLOW_DEV_PASSTHROUGH_AUTH
+        value: "false"

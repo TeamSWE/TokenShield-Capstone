@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import hnswlib
+import httpx
 import numpy as np
 
 from app.cache.intent_verifier import IntentVerifier
@@ -102,6 +103,9 @@ class SemanticVectorIndex:
         initial_capacity: int = 1024,
         top_k: int = 3,
         use_sentence_transformer: bool = False,
+        embedding_backend: str = "lightweight",
+        gemini_api_key: str = "",
+        http_client: httpx.AsyncClient | None = None,
     ) -> None:
         self.intent_verifier = intent_verifier or IntentVerifier()
         self.similarity_threshold = similarity_threshold
@@ -110,7 +114,12 @@ class SemanticVectorIndex:
         self._embedding_dim = embedding_dim
         self._initial_capacity = initial_capacity
         self._top_k = top_k
-        self._use_sentence_transformer = use_sentence_transformer
+        self._embedding_backend = (
+            "local" if use_sentence_transformer else embedding_backend.strip().lower()
+        )
+        self._use_sentence_transformer = self._embedding_backend == "local"
+        self._gemini_api_key = gemini_api_key.strip()
+        self._http_client = http_client
 
         self._stores_lock = threading.Lock()
         self._tenant_stores: dict[str, _TenantHNSWStore] = {}
@@ -177,10 +186,41 @@ class SemanticVectorIndex:
             flat = flat / norm
         return flat
 
-    def _vector_from_ctx(self, ctx: GatewayContext) -> np.ndarray:
+    async def _encode_async(self, text: str) -> np.ndarray:
+        """Encode `text` asynchronously, supporting Gemini API embeddings without PyTorch."""
+        if (
+            self._custom_encoder is None
+            and self._embedding_backend == "gemini"
+            and self._gemini_api_key
+            and text.strip()
+        ):
+            url = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                f"text-embedding-004:embedContent?key={self._gemini_api_key}"
+            )
+            payload = {
+                "model": "models/text-embedding-004",
+                "content": {"parts": [{"text": text}]},
+                "outputDimensionality": self._embedding_dim,
+            }
+            try:
+                if self._http_client is not None:
+                    resp = await self._http_client.post(url, json=payload, timeout=5.0)
+                else:
+                    async with httpx.AsyncClient(timeout=5.0) as client:
+                        resp = await client.post(url, json=payload)
+                resp.raise_for_status()
+                values = resp.json().get("embedding", {}).get("values")
+                if values:
+                    return self._l2_normalize(np.asarray(values, dtype=np.float32))
+            except Exception as exc:
+                logger.warning("Gemini embedding fallback to lightweight n-gram: %s", exc)
+        return self.encode(text)
+
+    async def _vector_from_ctx_async(self, ctx: GatewayContext) -> np.ndarray:
         if ctx.embedding is not None:
             return self._l2_normalize(np.asarray(ctx.embedding, dtype=np.float32))
-        return self.encode(ctx.prompt_text)
+        return await self._encode_async(ctx.prompt_text)
 
     async def lookup(self, ctx: GatewayContext) -> GatewayContext:
         """Embed prompt, query tenant HNSW index, and verify candidate intent."""
@@ -189,7 +229,7 @@ class SemanticVectorIndex:
         if store is None:
             return ctx
 
-        vector = self._vector_from_ctx(ctx)
+        vector = await self._vector_from_ctx_async(ctx)
         embedding_tuple = tuple(float(x) for x in vector)
         candidates = store.query(vector, top_k=self._top_k)
 
@@ -222,7 +262,7 @@ class SemanticVectorIndex:
             return
 
         tenant = self._tenant_key(ctx)
-        vector = self._vector_from_ctx(ctx)
+        vector = await self._vector_from_ctx_async(ctx)
         store = self._get_store(tenant, create=True)
         assert store is not None
         store.add(

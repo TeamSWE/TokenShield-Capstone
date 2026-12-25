@@ -73,7 +73,13 @@ def get_gateway_pipeline(
         ),
         loop_detector=SemanticLoopDetector(window_size=settings.loop_detection_window),
         exact_cache=ExactCache(ttl_seconds=settings.exact_cache_ttl_seconds),
-        vector_index=SemanticVectorIndex(similarity_threshold=settings.semantic_similarity_threshold),
+        vector_index=SemanticVectorIndex(
+            similarity_threshold=settings.semantic_similarity_threshold,
+            embedding_model_name=settings.embedding_model_name,
+            embedding_backend=settings.embedding_backend,
+            gemini_api_key=settings.gemini_api_key,
+            http_client=http_client,
+        ),
         anomaly_detector=CostAnomalyDetector(),
         circuit_breaker=circuit_breaker,
         provider_client=LLMProviderClient(
