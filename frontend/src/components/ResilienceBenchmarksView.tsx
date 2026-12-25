@@ -402,7 +402,34 @@ function ResilienceBenchmarksContent({
               </span>
             </header>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Hairline List View */}
+            <div className="md:hidden divide-y divide-border">
+              {BENCHMARK_MATRIX_ROWS.map((row) => (
+                <div key={row.metric} className="px-4 py-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-title text-title-sm text-on-surface">
+                      {row.metric}
+                    </span>
+                    <span className="font-mono text-mono-sm font-semibold text-success tabular-nums shrink-0">
+                      {row.tokenShield}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-on-surface-muted tabular-nums">
+                    <div>
+                      Target: <span className="text-primary">{row.target}</span>
+                    </div>
+                    <div>Exact: {row.exactMatch}</div>
+                    <div>Pass-Through: {row.passThrough}</div>
+                    <div className={row.flatCosine.includes("FAIL") ? "text-error" : ""}>
+                      Flat Cosine: {row.flatCosine}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-border bg-surface-elevated">

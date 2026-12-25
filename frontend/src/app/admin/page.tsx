@@ -10,15 +10,16 @@ import { useAuth } from "@/lib/auth";
 export default function AdminPlaceholderPage() {
   const router = useRouter();
   const { session, hydrated, signOut } = useAuth();
+  const [signingOut, setSigningOut] = React.useState(false);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || signingOut) return;
     if (!session) {
       router.replace("/login?next=/admin");
     } else if (session.role !== "admin") {
       router.replace("/dashboard");
     }
-  }, [hydrated, session, router]);
+  }, [hydrated, session, signingOut, router]);
 
   return (
     <div className="min-h-screen bg-canvas text-on-surface flex flex-col">
@@ -35,9 +36,11 @@ export default function AdminPlaceholderPage() {
           {session && (
             <button
               type="button"
-              onClick={() => {
-                signOut();
-                router.push("/login");
+              onClick={async () => {
+                setSigningOut(true);
+                await signOut();
+                router.replace("/");
+                router.refresh();
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-canvas border border-border font-label text-label-sm text-on-surface-muted hover:text-error hover:bg-error-container/40 transition-colors"
             >

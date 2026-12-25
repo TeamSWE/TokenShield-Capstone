@@ -59,6 +59,7 @@ export default function LivePlaygroundPage() {
   const [liveResult, setLiveResult] = useState<ChatCompletionResponsePayload | null>(null);
   const [liveError, setLiveError] = useState<{ status: number; detail: string } | null>(null);
   const [playgroundStatus, setPlaygroundStatus] = useState<PlaygroundStatusResponse | null>(null);
+  const [mobilePane, setMobilePane] = useState<"compose" | "response" | "pipeline">("compose");
 
   useEffect(() => {
     let active = true;
@@ -115,6 +116,7 @@ export default function LivePlaygroundPage() {
       extraHeaders
     );
     setSending(false);
+    setMobilePane("response");
 
     if (res.ok && res.data) {
       setLiveResult(res.data);
@@ -231,12 +233,48 @@ export default function LivePlaygroundPage() {
     : activeScenario.steps;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[30fr_40fr_30fr] gap-gutter-md items-stretch">
-      {/* 1. Left Control Panel (30% width) */}
-      <section
-        aria-label="Simulation Controls"
-        className="bg-surface border border-border rounded-md p-4 flex flex-col justify-between gap-4"
+    <div className="flex flex-col gap-3">
+      {/* Mobile Segmented Control */}
+      <div
+        role="tablist"
+        aria-label="Playground Panes"
+        className="lg:hidden grid grid-cols-3 p-1 rounded-md bg-surface border border-border"
       >
+        {(
+          [
+            { id: "compose", label: "Compose" },
+            { id: "response", label: "Response" },
+            { id: "pipeline", label: "Pipeline" },
+          ] as const
+        ).map((tab) => {
+          const active = mobilePane === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMobilePane(tab.id)}
+              className={`min-h-[38px] rounded font-label text-label-sm transition-colors ${
+                active
+                  ? "bg-surface-elevated text-on-surface border border-border"
+                  : "text-on-surface-muted border border-transparent"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[30fr_40fr_30fr] gap-gutter-md items-stretch">
+        {/* 1. Left Control Panel (30% width) */}
+        <section
+          aria-label="Simulation Controls"
+          className={`bg-surface border border-border rounded-md p-4 flex-col justify-between gap-4 ${
+            mobilePane === "compose" ? "flex" : "hidden lg:flex"
+          }`}
+        >
         <div className="flex flex-col gap-4">
           {/* Active Key Source Pill */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded bg-canvas border border-border">
@@ -298,7 +336,7 @@ export default function LivePlaygroundPage() {
             <span className="font-label text-label-sm uppercase text-on-surface-muted">
               Simulation Scenario
             </span>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Simulation Scenarios">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Simulation Scenarios">
               {PLAYGROUND_SCENARIOS.map((sc) => {
                 const pressed = sc.id === selectedScenarioId;
                 return (
@@ -307,7 +345,7 @@ export default function LivePlaygroundPage() {
                     type="button"
                     aria-pressed={pressed}
                     onClick={() => handleSelectScenario(sc)}
-                    className={`px-2.5 py-1 rounded border font-body text-body-sm transition-colors duration-state-change ${
+                    className={`px-2.5 py-1.5 rounded border font-body text-body-sm whitespace-nowrap shrink-0 transition-colors duration-state-change ${
                       pressed
                         ? "bg-primary-container border-primary text-on-primary-container"
                         : "bg-canvas border-border text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface"
@@ -474,7 +512,9 @@ export default function LivePlaygroundPage() {
       {/* 2. Center Response & Diff View (40% width) */}
       <section
         aria-label="Gateway Response and Prompt Diff"
-        className="bg-surface border border-border rounded-md p-4 flex flex-col gap-4"
+        className={`bg-surface border border-border rounded-md p-4 flex-col gap-4 ${
+          mobilePane === "response" ? "flex" : "hidden lg:flex"
+        }`}
       >
         <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
           <div className="flex flex-wrap items-center gap-2">
@@ -616,7 +656,9 @@ export default function LivePlaygroundPage() {
       {/* 3. Right Middleware Pipeline Trace (30% width) */}
       <section
         aria-label="Middleware Pipeline Trace"
-        className="bg-surface border border-border rounded-md p-4 flex flex-col gap-4"
+        className={`bg-surface border border-border rounded-md p-4 flex-col gap-4 ${
+          mobilePane === "pipeline" ? "flex" : "hidden lg:flex"
+        }`}
       >
         <header className="flex items-center justify-between gap-2 pb-3 border-b border-border">
           <h2 className="font-headline text-headline-md text-on-surface">
@@ -693,6 +735,7 @@ export default function LivePlaygroundPage() {
           })}
         </ol>
       </section>
+      </div>
     </div>
   );
 }

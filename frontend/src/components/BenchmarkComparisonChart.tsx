@@ -26,14 +26,14 @@ export function BenchmarkComparisonChart({ systems }: BenchmarkComparisonChartPr
 
   if (!mounted) {
     return (
-      <div className="w-full h-64 rounded bg-canvas border border-border-subtle flex items-center justify-center font-mono text-mono-sm text-on-surface-muted">
+      <div className="w-full h-[240px] sm:h-[300px] rounded bg-canvas border border-border-subtle flex items-center justify-center font-mono text-mono-sm text-on-surface-muted">
         Loading 3-baseline benchmark chart...
       </div>
     );
   }
 
   return (
-    <div className="w-full h-64 bg-canvas border border-border-subtle rounded p-3">
+    <div className="w-full h-[240px] sm:h-[300px] bg-canvas border border-border-subtle rounded p-3">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={systems} margin={{ top: 12, right: 16, left: 0, bottom: 4 }} barGap={8}>
           <CartesianGrid stroke="#27272A" strokeDasharray="3 3" vertical={false} />

@@ -26,14 +26,14 @@ export function SpendSavingsChart({ data, savedUsdTotal }: SpendSavingsChartProp
 
   if (!mounted) {
     return (
-      <div className="w-full h-56 rounded bg-canvas border border-border-subtle flex items-center justify-center font-mono text-mono-sm text-on-surface-muted">
+      <div className="w-full h-[240px] sm:h-[300px] rounded bg-canvas border border-border-subtle flex items-center justify-center font-mono text-mono-sm text-on-surface-muted">
         Loading cumulative spend chart...
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-56 bg-canvas border border-border-subtle rounded p-3">
+    <div className="relative w-full h-[240px] sm:h-[300px] bg-canvas border border-border-subtle rounded p-3">
       <div className="pointer-events-none absolute right-6 top-16 z-10 px-2.5 py-1 rounded bg-success-container text-on-success-container font-mono text-mono-sm font-semibold tabular-nums border border-border">
         ${savedUsdTotal.toFixed(2)} saved
       </div>

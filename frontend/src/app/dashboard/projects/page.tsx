@@ -452,15 +452,16 @@ function ProjectsManagementContent() {
         </section>
       )}
 
-      {/* Create / Edit Project Modal */}
+      {/* Create / Edit Project Modal (Bottom Sheet on mobile) */}
       {modalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="project-modal-title"
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
         >
-          <div className="w-full max-w-lg bg-surface border border-border rounded-lg shadow-2xl overflow-hidden">
+          <div className="w-full md:max-w-lg bg-surface border-t md:border border-border rounded-t-2xl md:rounded-lg max-h-[88svh] overflow-y-auto overscroll-contain pb-safe shadow-2xl">
+            <div className="md:hidden w-10 h-1 rounded-full bg-border mx-auto mt-3" aria-hidden="true" />
             <header className="px-5 py-4 border-b border-border flex items-center justify-between">
               <h3 id="project-modal-title" className="font-headline text-headline-md text-on-surface">
                 {editingProject ? `Edit ${editingProject.name}` : "Create New Project"}
@@ -615,15 +616,16 @@ function ProjectsManagementContent() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation Modal (Bottom Sheet on mobile) */}
       {deleteTarget && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-project-title"
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
         >
-          <div className="w-full max-w-md bg-surface border border-border rounded-lg shadow-2xl overflow-hidden">
+          <div className="w-full md:max-w-md bg-surface border-t md:border border-border rounded-t-2xl md:rounded-lg max-h-[88svh] overflow-y-auto overscroll-contain pb-safe shadow-2xl">
+            <div className="md:hidden w-10 h-1 rounded-full bg-border mx-auto mt-3" aria-hidden="true" />
             <header className="px-5 py-4 border-b border-border flex items-center justify-between">
               <h3 id="delete-project-title" className="font-headline text-headline-md text-error">
                 Delete Project

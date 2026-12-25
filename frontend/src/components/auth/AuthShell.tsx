@@ -13,9 +13,35 @@ interface AuthShellProps {
 
 export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   return (
-    <div className="relative min-h-screen w-full grid grid-cols-1 md:grid-cols-[44%_56%] bg-[#09090B] text-on-surface overflow-x-hidden">
-      {/* Top-left back link */}
-      <div className="fixed top-4 left-4 sm:top-6 sm:left-6 z-30">
+    <div className="relative min-h-[100svh] w-full grid grid-cols-1 md:grid-cols-[44%_56%] bg-[#09090B] text-on-surface overflow-x-clip">
+      {/* Mobile Compact Native Top Bar (< md) */}
+      <header className="md:hidden sticky top-0 z-30 pt-safe bg-[#09090B]/95 backdrop-blur-md border-b border-border px-4 h-14 flex items-center justify-between">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-muted hover:text-on-surface min-h-[44px]"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Home</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/tokenshield-icon.png"
+            alt="Kella | ኬላ"
+            width={24}
+            height={24}
+            className="w-6 h-6 object-contain"
+          />
+          <span className="font-headline text-sm font-bold text-white">
+            Kella <span className="text-amber-300 font-normal">|</span>{" "}
+            <span className="text-cyan-300">ኬላ</span>
+          </span>
+        </div>
+        <div className="w-12" aria-hidden="true" />
+      </header>
+
+      {/* Desktop Top-left back link */}
+      <div className="hidden md:block fixed top-6 left-6 z-30">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#091224]/75 backdrop-blur-md border border-white/15 font-label text-label-sm text-blue-100 hover:text-white hover:border-cyan-300/60 transition-colors"
@@ -24,47 +50,6 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
           <span>Back to Home</span>
         </Link>
       </div>
-
-      {/* MOBILE FULL-WIDTH TOP BRAND HEADER (< md) */}
-      <header className="relative md:hidden bg-gradient-to-b from-[#0844A4] to-[#1570D4] pt-14 pb-16 px-6 flex flex-col items-center justify-center text-center gap-3 overflow-hidden">
-        <div className="w-20 h-20 rounded-full bg-[#091224] border-2 border-cyan-300/60 shadow-lg flex items-center justify-center overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/tokenshield-icon.png"
-            alt="Kella | ኬላ"
-            width={56}
-            height={56}
-            className="w-14 h-14 object-contain"
-          />
-        </div>
-        <h2 className="font-headline text-3xl font-bold tracking-tight text-white">
-          Kella <span className="text-amber-300 font-normal">|</span>{" "}
-          <span className="text-cyan-300">ኬላ</span>
-        </h2>
-
-        {/* Horizontal Layered Cloud-Wave Divider */}
-        <svg
-          viewBox="0 0 390 60"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="absolute bottom-0 left-0 w-full h-14 pointer-events-none select-none"
-        >
-          <path
-            d="M0,60 L0,22 C36,4 72,38 112,18 C152,-2 192,36 236,16 C280,-4 328,34 390,14 L390,60 Z"
-            fill="#60A5FA"
-            fillOpacity="0.22"
-          />
-          <path
-            d="M0,60 L0,34 C44,12 86,44 132,24 C178,6 220,42 268,24 C314,8 352,40 390,24 L390,60 Z"
-            fill="#3B82F6"
-            fillOpacity="0.45"
-          />
-          <path
-            d="M0,60 L0,44 C50,24 98,52 148,34 C198,16 244,48 294,32 C336,18 366,46 390,34 L390,60 Z"
-            fill="#09090B"
-          />
-        </svg>
-      </header>
 
       {/* DESKTOP FULL-HEIGHT LEFT BRAND PANEL (>= md) */}
       <aside className="hidden md:flex relative min-h-screen bg-gradient-to-br from-[#0A2B66] via-[#134EB4] to-[#1D6CE0] p-10 pr-20 flex-col items-center justify-between text-center">

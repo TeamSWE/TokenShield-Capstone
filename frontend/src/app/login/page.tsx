@@ -101,7 +101,7 @@ function LoginFormContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
-              className="w-full bg-transparent py-2.5 pr-2 font-body text-body-md text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+              className="w-full h-12 bg-transparent py-2.5 pr-2 font-body text-body-md text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
             />
             <Check
               className={`w-4 h-4 shrink-0 transition-colors ${
@@ -125,7 +125,7 @@ function LoginFormContent() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full bg-transparent py-2.5 pr-2 font-body text-body-md text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
+              className="w-full h-12 bg-transparent py-2.5 pr-2 font-body text-body-md text-on-surface placeholder:text-on-surface-disabled focus:outline-none"
             />
             <button
               type="button"

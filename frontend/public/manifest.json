@@ -1,0 +1,22 @@
+{
+  "name": "Kella",
+  "short_name": "Kella",
+  "description": "High-Concurrency LLM API Gateway with Intent-Verified Semantic Caching, Loop Detection, and Cost-Anomaly Circuit Breaking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/images/tokenshield-icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
