@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { useAuth, type PlanTier } from "@/lib/auth";
+import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
+import type { PlanTier } from "@/lib/auth";
+import { signUp as betterAuthSignUp } from "@/lib/auth-client";
 
 function parsePlanParam(value: string | null): PlanTier {
   if (value === "indie" || value === "enterprise" || value === "startup") {
@@ -17,7 +19,6 @@ function parsePlanParam(value: string | null): PlanTier {
 function SignupFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signIn } = useAuth();
 
   const [fullName, setFullName] = useState("");
   const [organization, setOrganization] = useState("");
@@ -26,6 +27,7 @@ function SignupFormContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [plan, setPlan] = useState<PlanTier>(() => parsePlanParam(searchParams.get("plan")));
   const [acceptedTerms, setAcceptedTerms] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,7 +57,7 @@ function SignupFormContent() {
           ? "bg-primary"
           : "bg-success";
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (fullName.trim().length < 2) {
       setError("Please enter your full name.");
@@ -78,30 +80,43 @@ function SignupFormContent() {
       return;
     }
     setError(null);
+    setSubmitting(true);
 
-    signIn({
-      name: fullName.trim(),
-      email: email.trim(),
-      role: "developer",
-      organization: organization.trim(),
-      plan,
-      createdAt: new Date().toISOString(),
-    });
-    router.push("/dashboard");
+    try {
+      const res = await betterAuthSignUp.email({
+        name: fullName.trim(),
+        email: email.trim(),
+        password,
+        callbackURL: "/dashboard",
+      });
+      if (res?.error) {
+        setError(res.error.message || "Could not create account.");
+        setSubmitting(false);
+        return;
+      }
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create account.");
+      setSubmitting(false);
+    }
   };
 
   return (
     <AuthShell title="Create your account">
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
-        {error && (
-          <div
-            role="alert"
-            className="px-3 py-2 rounded-md bg-error-container border border-error/40 font-body text-body-sm text-on-error-container"
-          >
-            {error}
-          </div>
-        )}
+      {error && (
+        <div
+          role="alert"
+          className="px-3 py-2 rounded-md bg-error-container border border-error/40 font-body text-body-sm text-on-error-container"
+        >
+          {error}
+        </div>
+      )}
 
+      {/* Social Login Buttons (Google, GitHub, Telegram) */}
+      <SocialAuthButtons onError={setError} callbackURL="/dashboard" />
+
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="flex flex-col gap-0.5">
             <label htmlFor="signup-name" className="font-label text-label-sm text-on-surface">
@@ -249,9 +264,10 @@ function SignupFormContent() {
         <div className="grid grid-cols-2 gap-3 pt-1">
           <button
             type="submit"
-            className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#1D6CE0] to-[#3B82F6] text-white font-label text-label-lg shadow-[0_6px_20px_rgba(37,99,235,0.4)] hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            disabled={submitting}
+            className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#1D6CE0] to-[#3B82F6] text-white font-label text-label-lg shadow-[0_6px_20px_rgba(37,99,235,0.4)] hover:opacity-95 transition-opacity disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            Sign Up
+            {submitting ? "Creating..." : "Sign Up"}
           </button>
           <Link
             href="/login"

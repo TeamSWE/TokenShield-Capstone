@@ -293,21 +293,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* User Profile & Session Controls */}
           <div className="flex flex-col gap-2 pt-1 px-1">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-surface-elevated border border-border flex items-center justify-center shrink-0">
-                <span className="font-mono text-mono-sm text-on-surface">
-                  {(session?.name || "SG")
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </span>
+              <div className="w-7 h-7 rounded-full bg-surface-elevated border border-border flex items-center justify-center shrink-0 overflow-hidden">
+                {session?.image ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={session.image}
+                    alt={session.name}
+                    width={28}
+                    height={28}
+                    className="w-7 h-7 object-cover"
+                  />
+                ) : (
+                  <span className="font-mono text-mono-sm text-on-surface">
+                    {(session?.name || "SG")
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </span>
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-title text-title-sm text-on-surface truncate">
-                  {session?.name || "Samuel G."}
+                  {session?.name || "Developer"}
                 </p>
-                <div className="flex items-center gap-1.5">
+                {session?.email && (
+                  <p className="font-mono text-[10px] text-on-surface-muted truncate">
+                    {session.email}
+                  </p>
+                )}
+                <div className="flex items-center gap-1.5 mt-0.5">
                   <span
                     className={`font-mono text-[10px] uppercase px-1.5 py-0.2 rounded ${
                       session?.role === "admin"
@@ -323,8 +339,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 title="Sign Out"
                 aria-label="Sign Out"
-                onClick={() => {
-                  signOut();
+                onClick={async () => {
+                  await signOut();
                   router.push("/login");
                 }}
                 className="p-1.5 rounded text-on-surface-muted hover:text-error hover:bg-error-container/50 transition-colors"

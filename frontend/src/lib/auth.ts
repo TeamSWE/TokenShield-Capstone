@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { signOut as betterAuthSignOut, useSession as useBetterAuthSession } from "@/lib/auth-client";
 
 export type UserRole = "developer" | "admin";
 export type PlanTier = "indie" | "startup" | "enterprise";
@@ -8,6 +9,7 @@ export type PlanTier = "indie" | "startup" | "enterprise";
 export interface AuthSession {
   name: string;
   email: string;
+  image?: string | null;
   role: UserRole;
   organization: string;
   plan: PlanTier;
@@ -26,6 +28,7 @@ export function getStoredSession(): AuthSession | null {
     return {
       name: parsed.name || "Developer User",
       email: parsed.email,
+      image: parsed.image ?? null,
       role: parsed.role === "admin" ? "admin" : "developer",
       organization: parsed.organization || "Production-Bot",
       plan:
@@ -59,33 +62,62 @@ interface AuthContextValue {
   session: AuthSession | null;
   hydrated: boolean;
   signIn: (session: AuthSession) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const { data: betterSession, isPending } = useBetterAuthSession();
+  const [demoSession, setDemoSession] = useState<AuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setSession(getStoredSession());
+    setDemoSession(getStoredSession());
     setHydrated(true);
   }, []);
 
+  const resolvedSession = useMemo<AuthSession | null>(() => {
+    if (betterSession?.user) {
+      const userObj = betterSession.user as typeof betterSession.user & { role?: string };
+      return {
+        name: userObj.name || userObj.email || "Developer",
+        email: userObj.email,
+        image: userObj.image ?? null,
+        role: userObj.role === "admin" ? "admin" : "developer",
+        organization: "Production-Bot",
+        plan: "startup",
+        createdAt: userObj.createdAt
+          ? new Date(userObj.createdAt).toISOString()
+          : new Date().toISOString(),
+      };
+    }
+    return demoSession;
+  }, [betterSession, demoSession]);
+
   const signIn = useCallback((nextSession: AuthSession) => {
     saveSession(nextSession);
-    setSession(nextSession);
+    setDemoSession(nextSession);
   }, []);
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
     clearSession();
-    setSession(null);
+    setDemoSession(null);
+    try {
+      await betterAuthSignOut();
+    } catch {
+      // ignore if no server session cookie was active
+    }
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ session, hydrated, signIn, signOut }),
-    [session, hydrated, signIn, signOut]
+    () => ({
+      session: resolvedSession,
+      hydrated: hydrated && !isPending,
+      signIn,
+      signOut,
+    }),
+    [resolvedSession, hydrated, isPending, signIn, signOut]
   );
 
   return React.createElement(AuthContext.Provider, { value }, children);
