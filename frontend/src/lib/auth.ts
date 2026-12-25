@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useMemo } from "react";
+import { signOut as betterAuthSignOut, useSession as useBetterAuthSession } from "@/lib/auth-client";
 
 export type UserRole = "developer" | "admin";
 export type PlanTier = "indie" | "startup" | "enterprise";
@@ -8,84 +9,51 @@ export type PlanTier = "indie" | "startup" | "enterprise";
 export interface AuthSession {
   name: string;
   email: string;
+  image?: string | null;
   role: UserRole;
   organization: string;
   plan: PlanTier;
   createdAt: string;
 }
 
-const STORAGE_KEY = "tokenshield.auth.session.v1";
-
-export function getStoredSession(): AuthSession | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<AuthSession>;
-    if (!parsed.email || !parsed.role) return null;
-    return {
-      name: parsed.name || "Developer User",
-      email: parsed.email,
-      role: parsed.role === "admin" ? "admin" : "developer",
-      organization: parsed.organization || "Production-Bot",
-      plan:
-        parsed.plan === "indie" || parsed.plan === "enterprise" ? parsed.plan : "startup",
-      createdAt: parsed.createdAt || new Date().toISOString(),
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function saveSession(session: AuthSession): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-export function clearSession(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore storage errors
-  }
-}
-
 interface AuthContextValue {
   session: AuthSession | null;
   hydrated: boolean;
-  signIn: (session: AuthSession) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<AuthSession | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const { data: betterSession, isPending } = useBetterAuthSession();
 
-  useEffect(() => {
-    setSession(getStoredSession());
-    setHydrated(true);
-  }, []);
+  const resolvedSession = useMemo<AuthSession | null>(() => {
+    if (!betterSession?.user) return null;
+    const userObj = betterSession.user as typeof betterSession.user & { role?: string };
+    return {
+      name: userObj.name || userObj.email || "Developer",
+      email: userObj.email,
+      image: userObj.image ?? null,
+      role: userObj.role === "admin" ? "admin" : "developer",
+      organization: "Production-Bot",
+      plan: "startup",
+      createdAt: userObj.createdAt
+        ? new Date(userObj.createdAt).toISOString()
+        : new Date().toISOString(),
+    };
+  }, [betterSession]);
 
-  const signIn = useCallback((nextSession: AuthSession) => {
-    saveSession(nextSession);
-    setSession(nextSession);
-  }, []);
-
-  const signOut = useCallback(() => {
-    clearSession();
-    setSession(null);
+  const signOut = useCallback(async () => {
+    await betterAuthSignOut();
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ session, hydrated, signIn, signOut }),
-    [session, hydrated, signIn, signOut]
+    () => ({
+      session: resolvedSession,
+      hydrated: !isPending,
+      signOut,
+    }),
+    [resolvedSession, isPending, signOut]
   );
 
   return React.createElement(AuthContext.Provider, { value }, children);

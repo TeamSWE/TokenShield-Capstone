@@ -1,5 +1,6 @@
 "use client";
 
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LayoutDashboard, LogOut, ShieldCheck } from "lucide-react";
@@ -8,7 +9,16 @@ import { useAuth } from "@/lib/auth";
 
 export default function AdminPlaceholderPage() {
   const router = useRouter();
-  const { session, signOut } = useAuth();
+  const { session, hydrated, signOut } = useAuth();
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!session) {
+      router.replace("/login?next=/admin");
+    } else if (session.role !== "admin") {
+      router.replace("/dashboard");
+    }
+  }, [hydrated, session, router]);
 
   return (
     <div className="min-h-screen bg-canvas text-on-surface flex flex-col">
