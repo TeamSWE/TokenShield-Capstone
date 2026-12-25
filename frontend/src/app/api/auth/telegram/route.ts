@@ -1,7 +1,13 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { generateRandomString, makeSignature } from "better-auth/crypto";
-import { betterAuthBaseUrl, betterAuthSecret, getPgPool } from "@/lib/auth-server";
+import {
+  ADMIN_SESSION_TTL_SECONDS,
+  DEVELOPER_SESSION_TTL_SECONDS,
+  betterAuthBaseUrl,
+  betterAuthSecret,
+  getPgPool,
+} from "@/lib/auth-server";
 
 interface TelegramAuthPayload {
   id: number | string;
@@ -14,7 +20,6 @@ interface TelegramAuthPayload {
 }
 
 const MAX_AUTH_AGE_SECONDS = 300; // 5 minutes replay protection
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function verifyTelegramSignature(payload: TelegramAuthPayload, botToken: string): boolean {
   const authDate = Number(payload.auth_date);
@@ -94,7 +99,6 @@ export async function POST(req: NextRequest) {
   const fullName = [body.first_name, body.last_name].filter(Boolean).join(" ").trim();
   const email = `tg_${telegramId}@telegram.kella.local`;
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
 
   const pool = getPgPool();
   const client = await pool.connect();
@@ -125,6 +129,10 @@ export async function POST(req: NextRequest) {
         [userId, fullName, email, true, body.photo_url ?? null, role, now, now]
       );
     }
+
+    const ttlSeconds =
+      role === "admin" ? ADMIN_SESSION_TTL_SECONDS : DEVELOPER_SESSION_TTL_SECONDS;
+    const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
 
     const existingAccount = await client.query<{ id: string }>(
       `SELECT id FROM "account" WHERE "providerId" = 'telegram' AND "accountId" = $1 LIMIT 1`,
@@ -174,7 +182,7 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: isSecure,
       path: "/",
-      maxAge: SESSION_TTL_SECONDS,
+      maxAge: ttlSeconds,
     });
 
     return response;

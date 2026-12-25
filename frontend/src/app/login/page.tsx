@@ -1,19 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Check, Eye, EyeOff, ShieldCheck, Terminal } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Check, Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import { useAuth, type UserRole } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { signIn as betterAuthSignIn } from "@/lib/auth-client";
 
-const DEMO_AUTH_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === "true";
-
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const searchParams = useSearchParams();
+  const { session, hydrated } = useAuth();
+
+  const nextParam = searchParams.get("next");
+  const safeNext =
+    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+      ? nextParam
+      : "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +26,12 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (hydrated && session) {
+      router.replace(session.role === "admin" && safeNext === "/dashboard" ? "/admin" : safeNext);
+    }
+  }, [hydrated, session, router, safeNext]);
 
   const emailValid = email.trim().includes("@") && email.trim().includes(".");
   const passwordValid = password.length >= 6;
@@ -44,31 +55,19 @@ export default function LoginPage() {
         email: cleanEmail,
         password,
         rememberMe,
-        callbackURL: "/dashboard",
+        callbackURL: safeNext,
       });
       if (res?.error) {
         setError(res.error.message || "Invalid email or password.");
         setSubmitting(false);
         return;
       }
-      router.push("/dashboard");
+      router.push(safeNext);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to sign in.");
       setSubmitting(false);
     }
-  };
-
-  const handleQuickDemo = (role: UserRole) => {
-    signIn({
-      name: role === "admin" ? "Samuel G. (Admin)" : "Fiteh Dev",
-      email: role === "admin" ? "admin@kella.dev" : "dev@kella.dev",
-      role,
-      organization: "Production-Bot",
-      plan: "startup",
-      createdAt: new Date().toISOString(),
-    });
-    router.push(role === "admin" ? "/admin" : "/dashboard");
   };
 
   return (
@@ -86,7 +85,7 @@ export default function LoginPage() {
       )}
 
       {/* Social Login Buttons (Google, GitHub, Telegram) */}
-      <SocialAuthButtons onError={setError} callbackURL="/dashboard" />
+      <SocialAuthButtons onError={setError} callbackURL={safeNext} />
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         {/* Underline Input: Email */}
@@ -168,37 +167,20 @@ export default function LoginPage() {
           {submitting ? "Signing in..." : "Sign In"}
         </button>
       </form>
-
-      {/* Quick Demo Access (strictly guarded by NEXT_PUBLIC_ENABLE_DEMO_AUTH=true) */}
-      {DEMO_AUTH_ENABLED && (
-        <div className="pt-3 border-t border-border flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-on-surface-muted">
-              Quick Demo Access
-            </span>
-            <span className="font-mono text-[11px] text-on-surface-disabled">Capstone Review</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("developer")}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-surface border border-border font-label text-label-sm text-on-surface hover:border-success/60 hover:bg-surface-elevated transition-colors"
-            >
-              <Terminal className="w-3.5 h-3.5 text-success" aria-hidden="true" />
-              <span>Continue as Developer</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("admin")}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-surface border border-border font-label text-label-sm text-on-surface hover:border-primary/60 hover:bg-surface-elevated transition-colors"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-              <span>Continue as Admin</span>
-            </button>
-          </div>
-        </div>
-      )}
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-canvas flex items-center justify-center font-mono text-mono-sm text-on-surface-muted">
+          Loading Kella | ኬላ login...
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </Suspense>
   );
 }

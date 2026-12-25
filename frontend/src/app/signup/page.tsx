@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
-import type { PlanTier } from "@/lib/auth";
+import { useAuth, type PlanTier } from "@/lib/auth";
 import { signUp as betterAuthSignUp } from "@/lib/auth-client";
 
 function parsePlanParam(value: string | null): PlanTier {
@@ -19,6 +19,13 @@ function parsePlanParam(value: string | null): PlanTier {
 function SignupFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { session, hydrated } = useAuth();
+
+  useEffect(() => {
+    if (hydrated && session) {
+      router.replace("/dashboard");
+    }
+  }, [hydrated, session, router]);
 
   const [fullName, setFullName] = useState("");
   const [organization, setOrganization] = useState("");

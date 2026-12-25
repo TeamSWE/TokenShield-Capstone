@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -104,7 +104,13 @@ function SidebarNav({ pathname }: { pathname: string }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { session, signOut } = useAuth();
+  const { session, hydrated, signOut } = useAuth();
+
+  useEffect(() => {
+    if (hydrated && !session) {
+      router.replace(`/login?next=${encodeURIComponent(pathname || "/dashboard")}`);
+    }
+  }, [hydrated, session, router, pathname]);
   const {
     projects,
     selectedProject,
