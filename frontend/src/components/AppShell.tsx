@@ -111,12 +111,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { session, hydrated, signOut } = useAuth();
   const { organization } = useProjects();
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
-    if (hydrated && !session) {
+    if (hydrated && !session && !signingOut) {
       router.replace(`/login?next=${encodeURIComponent(pathname || "/dashboard")}`);
     }
-  }, [hydrated, session, router, pathname]);
+  }, [hydrated, session, signingOut, router, pathname]);
   const {
     projects,
     selectedProject,
@@ -190,7 +191,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="w-full lg:w-sidebar-width shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
         <div className="p-4 flex flex-col gap-gutter-md">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 px-2 py-1 rounded hover:bg-surface-elevated transition-colors">
+          <Link href="/dashboard" className="flex items-center gap-2.5 px-2 py-1 rounded hover:bg-surface-elevated transition-colors">
             <div className="w-7 h-7 rounded bg-[#091224] border border-primary/40 flex items-center justify-center overflow-hidden shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -379,8 +380,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 title="Sign Out"
                 aria-label="Sign Out"
                 onClick={async () => {
+                  setSigningOut(true);
                   await signOut();
-                  router.push("/login");
+                  router.replace("/");
+                  router.refresh();
                 }}
                 className="p-1.5 rounded text-on-surface-muted hover:text-error hover:bg-error-container/50 transition-colors"
               >

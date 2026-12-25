@@ -11,6 +11,14 @@ export function middleware(request: NextRequest) {
     Boolean(request.cookies.get(name)?.value)
   );
 
+  // Authenticated users visiting "/" go straight to their workspace (GitHub / Vercel style)
+  if (pathname === "/") {
+    if (hasSessionCookie) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    return NextResponse.next();
+  }
+
   if (!hasSessionCookie) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
@@ -21,5 +29,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/admin/:path*"],
 };
