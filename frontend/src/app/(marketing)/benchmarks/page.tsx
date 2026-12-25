@@ -1,29 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, CheckCircle2, FlaskConical } from "lucide-react";
+import { CheckCircle2, FlaskConical } from "lucide-react";
 import { BenchmarkComparisonChart } from "@/components/BenchmarkComparisonChart";
 import { BENCHMARK_MATRIX_ROWS, BENCHMARK_SYSTEMS } from "@/lib/mockData";
 
 export default function PublicBenchmarksPage() {
-  const prefersReduced = useReducedMotion();
-
   return (
     <div className="py-16 bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
-            <span className="font-mono text-mono-sm uppercase text-primary">
-              Empirical Evaluation (n = 1,000 Prompt Pairs)
-            </span>
             <h1 className="font-headline text-3xl sm:text-4xl font-semibold tracking-tight text-on-surface">
               3-Baseline Benchmark Report
             </h1>
             <p className="font-body text-body-md text-on-surface-muted">
-              Evaluated across exact repeats, paraphrases, and negated/adversarial traps comparing
-              Pass-Through, Exact-Match SHA-256, Flat Cosine, and Kella | ኬላ.
+              Evaluated on 1,000 prompt pairs (exact repeats, paraphrases, and negated traps)
+              comparing Pass-Through, Exact-Match SHA-256, Flat Cosine, and Kella | ኬላ.
             </p>
           </div>
 
@@ -33,15 +27,11 @@ export default function PublicBenchmarksPage() {
           >
             <FlaskConical className="w-4 h-4" aria-hidden="true" />
             <span>Open Console Benchmarks</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
 
         {/* Chart Card */}
-        <motion.section
-          initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-          animate={prefersReduced ? undefined : { opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
+        <section
           className="bg-[#111114]/80 backdrop-blur-md border border-border rounded-lg p-5 sm:p-6 flex flex-col gap-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -71,7 +61,7 @@ export default function PublicBenchmarksPage() {
           </div>
 
           <BenchmarkComparisonChart systems={BENCHMARK_SYSTEMS} />
-        </motion.section>
+        </section>
 
         {/* Comparison Table */}
         <section className="bg-[#111114]/80 backdrop-blur-md border border-border rounded-lg overflow-hidden">

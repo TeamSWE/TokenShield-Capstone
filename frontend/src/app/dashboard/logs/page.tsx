@@ -307,7 +307,7 @@ export default function RequestLogsPage() {
                   </span>
                 </div>
                 <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-                  {selectedEntry.created_at.slice(0, 19).replace("T", " ")} UTC •{" "}
+                  {selectedEntry.created_at.slice(0, 19).replace("T", " ")} UTC /{" "}
                   {selectedEntry.latency_ms.toFixed(1)} ms
                 </span>
               </div>
@@ -332,7 +332,7 @@ export default function RequestLogsPage() {
               <span className="font-mono text-mono-sm">
                 {selectedEntry.blocked_reason
                   ? `BLOCKED: ${selectedEntry.blocked_reason}`
-                  : `HTTP ${selectedEntry.status_code} • tier=${selectedEntry.cache_tier}`}
+                  : `HTTP ${selectedEntry.status_code} / tier=${selectedEntry.cache_tier}`}
               </span>
             </div>
 

@@ -312,9 +312,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
             <span className="font-body text-body-sm font-medium whitespace-nowrap truncate">
               {isHealthy
-                ? "Gateway Online • DB + Redis"
+                ? "Gateway Online (DB + Redis)"
                 : healthLive
-                  ? "Gateway Degraded • Check Deps"
+                  ? "Gateway Degraded (Check Deps)"
                   : "Gateway Offline"}
             </span>
           </div>

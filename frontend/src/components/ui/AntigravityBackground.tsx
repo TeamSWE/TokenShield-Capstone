@@ -232,23 +232,6 @@ export function AntigravityBackground({
           "linear-gradient(180deg, #09090B 0%, #0D0B18 52%, #131024 100%)",
       }}
     >
-      {/* Ultra-slow drifting radial ambient glow orbs */}
-      <div
-        className={cn(
-          "absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full bg-[#3B82F6]/10 blur-[120px]",
-          !prefersReduced && "animate-pulse"
-        )}
-      />
-      <div
-        className={cn(
-          "absolute top-1/3 -right-28 w-[560px] h-[560px] rounded-full bg-[#8B5CF6]/10 blur-[130px]",
-          !prefersReduced && "animate-pulse"
-        )}
-      />
-      <div
-        className="absolute -bottom-32 left-1/3 w-[480px] h-[480px] rounded-full bg-[#EC4899]/[0.06] blur-[130px]"
-      />
-
       <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" />
     </div>
   );

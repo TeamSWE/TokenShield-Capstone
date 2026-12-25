@@ -92,7 +92,7 @@ function ResilienceBenchmarksContent({
         {
           id: "circuit-breaker",
           title: "Circuit Breaker Threshold",
-          valueLabel: `${policies.circuit_breaker_failure_threshold} fails • ${policies.circuit_breaker_recovery_seconds}s cooldown`,
+          valueLabel: `${policies.circuit_breaker_failure_threshold} fails / ${policies.circuit_breaker_recovery_seconds}s cooldown`,
           description:
             "Trips provider state from CLOSED to OPEN after consecutive HTTP 429/5xx failures, probing HALF-OPEN after recovery window.",
           moduleRef: "backend/app/resilience/circuit_breaker.py",
@@ -223,7 +223,7 @@ function ResilienceBenchmarksContent({
                             {p.state}
                           </span>
                           <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-                            {Math.round(p.avg_latency_ms)} ms • {p.requests} reqs
+                            {Math.round(p.avg_latency_ms)} ms / {p.requests} reqs
                           </span>
                         </div>
                       </div>
@@ -283,7 +283,7 @@ function ResilienceBenchmarksContent({
               </p>
             </div>
             <span className="font-mono text-mono-sm px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container shrink-0">
-              n = 1,000 • 200 threads
+              n = 1,000 / 200 threads
             </span>
           </section>
 

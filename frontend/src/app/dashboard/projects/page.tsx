@@ -3,7 +3,6 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowRight,
   CheckCircle2,
   FolderKanban,
   KeyRound,
@@ -434,7 +433,6 @@ function ProjectsManagementContent() {
                     className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:opacity-90 transition-opacity whitespace-nowrap"
                   >
                     <span>Open Dashboard</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"

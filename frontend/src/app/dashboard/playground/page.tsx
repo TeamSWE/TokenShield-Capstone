@@ -159,7 +159,7 @@ export default function LivePlaygroundPage() {
   const badgeLabel = liveError
     ? `BLOCKED / HTTP ${liveError.status}`
     : liveResult
-      ? `${liveResult.tokenshield_meta.cache_hit ? `CACHE HIT (${liveResult.tokenshield_meta.cache_tier.toUpperCase()})` : `LIVE ${liveResult.tokenshield_meta.provider_used.toUpperCase()}`} • ${liveResult.tokenshield_meta.latency_ms.toFixed(1)}ms • $${liveResult.tokenshield_meta.cost_usd.toFixed(4)}`
+      ? `${liveResult.tokenshield_meta.cache_hit ? `CACHE HIT (${liveResult.tokenshield_meta.cache_tier.toUpperCase()})` : `LIVE ${liveResult.tokenshield_meta.provider_used.toUpperCase()}`} / ${liveResult.tokenshield_meta.latency_ms.toFixed(1)}ms / $${liveResult.tokenshield_meta.cost_usd.toFixed(4)}`
       : activeScenario.badgeText;
 
   const displayedReqId = liveResult ? liveResult.id : activeScenario.requestId;
@@ -258,7 +258,7 @@ export default function LivePlaygroundPage() {
                   href="/dashboard/keys"
                   className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
                 >
-                  Add your own key &rarr;
+                  Add your own key
                 </Link>
               </>
             ) : (
@@ -271,7 +271,7 @@ export default function LivePlaygroundPage() {
                   href="/dashboard/keys"
                   className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
                 >
-                  Add your own key &rarr;
+                  Add your own key
                 </Link>
               </>
             )}

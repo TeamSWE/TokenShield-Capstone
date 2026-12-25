@@ -8,7 +8,7 @@ export function MarketingFooter() {
         <div className="space-y-2">
           <TokenShieldLogo href="/" />
           <p className="font-body text-body-sm text-on-surface-muted">
-            Capstone SE-1-030 • Open-Source High-Concurrency LLM API Gateway
+            Capstone SE-1-030 | Open-Source High-Concurrency LLM API Gateway
           </p>
         </div>
 
