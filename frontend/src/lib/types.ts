@@ -14,19 +14,70 @@ export interface HealthResponse {
   };
 }
 
+export type ProjectEnvironment = "development" | "staging" | "production";
+export type ProjectTier = "indie" | "startup" | "enterprise";
+
+export interface OrganizationResponse {
+  id: string;
+  name: string;
+  slug: string;
+  owner_user_id?: string | null;
+  owner_email?: string | null;
+  created_at: string;
+}
+
 export interface ProjectResponse {
   id: string;
   org_id: string;
+  organization_id: string;
   name: string;
+  slug: string;
+  environment: ProjectEnvironment;
+  description?: string | null;
   monthly_budget_usd: number;
+  daily_budget_usd: number;
   rate_limit_rpm: number;
+  rate_limit_rps: number;
+  max_tokens_per_min: number;
+  tier: ProjectTier;
+  is_active: boolean;
   created_at: string;
+  updated_at: string;
+  api_keys_count: number;
+  providers_count: number;
+  monthly_spend_usd: number;
+  cache_hit_rate: number;
+}
+
+export interface WorkspaceBootstrapResponse {
+  organization: OrganizationResponse;
+  projects: ProjectResponse[];
+}
+
+export interface ProjectCreatePayload {
+  organization_id: string;
+  name: string;
+  environment?: ProjectEnvironment;
+  description?: string;
+  monthly_budget_usd?: number;
+  daily_budget_usd?: number;
+  rate_limit_rpm?: number;
+  rate_limit_rps?: number;
+  max_tokens_per_min?: number;
+  tier?: ProjectTier;
 }
 
 export interface ProjectUpdatePayload {
   name?: string;
+  environment?: ProjectEnvironment;
+  description?: string;
   monthly_budget_usd?: number;
+  daily_budget_usd?: number;
   rate_limit_rpm?: number;
+  rate_limit_rps?: number;
+  max_tokens_per_min?: number;
+  tier?: ProjectTier;
+  is_active?: boolean;
 }
 
 export interface ApiKeySummary {

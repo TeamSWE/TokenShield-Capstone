@@ -40,6 +40,8 @@ class Organization(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), nullable=False, unique=True, index=True)
+    owner_user_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    owner_email: Mapped[str | None] = mapped_column(String(256), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     projects: Mapped[list[Project]] = relationship(
@@ -59,9 +61,20 @@ class Project(Base):
         String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    slug: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    environment: Mapped[str] = mapped_column(String(24), nullable=False, default="development")
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     monthly_budget_usd: Mapped[float] = mapped_column(Float, nullable=False, default=100.0)
+    daily_budget_usd: Mapped[float] = mapped_column(Float, nullable=False, default=10.0)
     rate_limit_rpm: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
+    rate_limit_rps: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    max_tokens_per_min: Mapped[int] = mapped_column(Integer, nullable=False, default=100000)
+    tier: Mapped[str] = mapped_column(String(24), nullable=False, default="startup")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
 
     organization: Mapped[Organization] = relationship(back_populates="projects")
     api_keys: Mapped[list[ApiKey]] = relationship(back_populates="project", cascade="all, delete-orphan")

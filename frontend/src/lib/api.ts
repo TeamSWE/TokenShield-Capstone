@@ -10,6 +10,7 @@ import type {
   GatewayPolicyConfig,
   HealthResponse,
   LiveHighValueEvent,
+  ProjectCreatePayload,
   ProjectResponse,
   ProjectUpdatePayload,
   ProviderCredentialCreatePayload,
@@ -19,6 +20,7 @@ import type {
   ProviderUsageBreakdown,
   RequestLogItem,
   TimeRange,
+  WorkspaceBootstrapResponse,
 } from "./types";
 
 const API_BASE_URL =
@@ -92,9 +94,32 @@ export async function fetchHealth(): Promise<ApiResult<HealthResponse | null>> {
   }
 }
 
-export async function fetchProjects(): Promise<ApiResult<ProjectResponse[]>> {
+export async function bootstrapWorkspace(payload: {
+  user_id: string;
+  email: string;
+  name?: string;
+}): Promise<ApiResult<WorkspaceBootstrapResponse | null>> {
   try {
-    const data = await requestJson<ProjectResponse[]>("/api/v1/projects");
+    const data = await requestJson<WorkspaceBootstrapResponse>("/api/v1/workspaces/bootstrap", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to bootstrap workspace",
+    };
+  }
+}
+
+export async function fetchProjects(
+  organizationId?: string | null
+): Promise<ApiResult<ProjectResponse[]>> {
+  try {
+    const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
+    const data = await requestJson<ProjectResponse[]>(`/api/v1/projects${qs}`);
     return { data, live: true };
   } catch (err) {
     return {
@@ -105,13 +130,12 @@ export async function fetchProjects(): Promise<ApiResult<ProjectResponse[]>> {
   }
 }
 
-export async function updateProject(
-  projectId: string,
-  payload: ProjectUpdatePayload
+export async function createProject(
+  payload: ProjectCreatePayload
 ): Promise<ApiResult<ProjectResponse | null>> {
   try {
-    const data = await requestJson<ProjectResponse>(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
-      method: "PATCH",
+    const data = await requestJson<ProjectResponse>("/api/v1/projects", {
+      method: "POST",
       body: JSON.stringify(payload),
     });
     return { data, live: true };
@@ -119,7 +143,44 @@ export async function updateProject(
     return {
       data: null,
       live: false,
+      error: err instanceof Error ? err.message : "Failed to create project",
+    };
+  }
+}
+
+export async function updateProject(
+  projectId: string,
+  payload: ProjectUpdatePayload
+): Promise<ApiResult<ProjectResponse | null>> {
+  try {
+    const data = await requestJson<ProjectResponse>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+    return { data, live: true };
+  } catch (err) {
+    return {
+      data: null,
+      live: false,
       error: err instanceof Error ? err.message : "Failed to update project",
+    };
+  }
+}
+
+export async function deleteProject(projectId: string): Promise<ApiResult<boolean>> {
+  try {
+    await requestJson<null>(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
+      method: "DELETE",
+    });
+    return { data: true, live: true };
+  } catch (err) {
+    return {
+      data: false,
+      live: false,
+      error: err instanceof Error ? err.message : "Failed to delete project",
     };
   }
 }
