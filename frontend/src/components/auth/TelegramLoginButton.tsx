@@ -67,6 +67,7 @@ export function TelegramLoginButton({
     script.async = true;
     script.setAttribute("data-telegram-login", botUsername);
     script.setAttribute("data-size", "medium");
+    script.setAttribute("data-userpic", "false");
     script.setAttribute("data-radius", "20");
     script.setAttribute("data-request-access", "write");
     script.setAttribute("data-onauth", "onKellaTelegramAuth(user)");
@@ -85,7 +86,7 @@ export function TelegramLoginButton({
           type="button"
           onClick={() => setShowFallbackNote((prev) => !prev)}
           aria-label="Continue with Telegram"
-          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-surface border border-border hover:border-primary/60 hover:bg-surface-elevated transition-colors font-label text-label-sm text-on-surface"
+          className="w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-full bg-surface border border-border hover:border-primary/60 hover:bg-surface-elevated transition-colors font-label text-xs sm:text-label-sm text-on-surface whitespace-nowrap"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="10" fill="#26A5E4" />
@@ -106,13 +107,13 @@ export function TelegramLoginButton({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[40px]">
+    <div className="flex flex-col items-center justify-center min-h-[40px] max-w-full overflow-hidden">
       {loading ? (
         <span className="font-mono text-mono-sm text-on-surface-muted">
-          Verifying Telegram...
+          Verifying...
         </span>
       ) : (
-        <div ref={containerRef} className="flex items-center justify-center" />
+        <div ref={containerRef} className="flex items-center justify-center max-w-full" />
       )}
     </div>
   );

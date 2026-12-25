@@ -26,49 +26,45 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
       </div>
 
       {/* MOBILE FULL-WIDTH TOP BRAND HEADER (< md) */}
-      <div className="relative md:hidden bg-gradient-to-b from-[#0A2B66] via-[#134EB4] to-[#1D6CE0] pt-16 pb-16 px-6 flex flex-col items-center justify-center text-center gap-3">
-        <span className="font-body text-xs tracking-wide text-blue-100/90">Welcome to</span>
-        <div className="w-16 h-16 rounded-full bg-[#091224] border-2 border-cyan-300/60 shadow-[0_0_24px_rgba(34,211,238,0.3)] flex items-center justify-center overflow-hidden">
+      <header className="relative md:hidden bg-gradient-to-b from-[#0844A4] to-[#1570D4] pt-14 pb-16 px-6 flex flex-col items-center justify-center text-center gap-3 overflow-hidden">
+        <div className="w-20 h-20 rounded-full bg-[#091224] border-2 border-cyan-300/60 shadow-lg flex items-center justify-center overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/tokenshield-icon.png"
             alt="Kella | ኬላ"
-            width={48}
-            height={48}
-            className="w-12 h-12 object-contain"
+            width={56}
+            height={56}
+            className="w-14 h-14 object-contain"
           />
         </div>
-        <span className="font-headline text-2xl font-bold tracking-tight text-white">
+        <h2 className="font-headline text-3xl font-bold tracking-tight text-white">
           Kella <span className="text-amber-300 font-normal">|</span>{" "}
           <span className="text-cyan-300">ኬላ</span>
-        </span>
-        <p className="font-body text-xs text-blue-100/85 max-w-[270px]">
-          Control every token before it costs you.
-        </p>
+        </h2>
 
-        {/* Horizontal Layered Cloud/Wave Divider */}
+        {/* Horizontal Layered Cloud-Wave Divider */}
         <svg
-          viewBox="0 0 420 58"
+          viewBox="0 0 390 60"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="absolute bottom-0 left-0 w-full h-12 pointer-events-none"
+          className="absolute bottom-0 left-0 w-full h-14 pointer-events-none select-none"
         >
           <path
-            d="M0,26 C42,6 74,38 118,22 C160,8 194,40 242,20 C290,4 328,36 376,20 C396,13 410,18 420,24 L420,58 L0,58 Z"
+            d="M0,60 L0,22 C36,4 72,38 112,18 C152,-2 192,36 236,16 C280,-4 328,34 390,14 L390,60 Z"
             fill="#60A5FA"
-            fillOpacity="0.28"
+            fillOpacity="0.22"
           />
           <path
-            d="M0,34 C46,16 86,44 136,28 C184,14 220,44 272,26 C318,12 362,40 420,28 L420,58 L0,58 Z"
+            d="M0,60 L0,34 C44,12 86,44 132,24 C178,6 220,42 268,24 C314,8 352,40 390,24 L390,60 Z"
             fill="#3B82F6"
-            fillOpacity="0.35"
+            fillOpacity="0.45"
           />
           <path
-            d="M0,42 C48,26 92,48 144,34 C194,20 238,48 292,34 C342,22 380,44 420,36 L420,58 L0,58 Z"
+            d="M0,60 L0,44 C50,24 98,52 148,34 C198,16 244,48 294,32 C336,18 366,46 390,34 L390,60 Z"
             fill="#09090B"
           />
         </svg>
-      </div>
+      </header>
 
       {/* DESKTOP FULL-HEIGHT LEFT BRAND PANEL (>= md) */}
       <aside className="hidden md:flex relative min-h-screen bg-gradient-to-br from-[#0A2B66] via-[#134EB4] to-[#1D6CE0] p-10 pr-20 flex-col items-center justify-between text-center">

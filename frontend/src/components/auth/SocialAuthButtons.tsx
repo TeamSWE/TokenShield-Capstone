@@ -36,14 +36,14 @@ export function SocialAuthButtons({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-2 sm:gap-2.5 items-center">
         {/* Continue with Google */}
         <button
           type="button"
           disabled={loadingProvider !== null}
           onClick={() => void handleSocial("google")}
           aria-label="Continue with Google"
-          className="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-surface border border-border hover:border-primary/60 hover:bg-surface-elevated transition-colors font-label text-label-sm text-on-surface disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-full bg-surface border border-border hover:border-primary/60 hover:bg-surface-elevated transition-colors font-label text-xs sm:text-label-sm text-on-surface disabled:opacity-60 whitespace-nowrap"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -72,7 +72,7 @@ export function SocialAuthButtons({
           disabled={loadingProvider !== null}
           onClick={() => void handleSocial("github")}
           aria-label="Continue with GitHub"
-          className="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-surface border border-border hover:border-primary/60 hover:bg-surface-elevated transition-colors font-label text-label-sm text-on-surface disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-full bg-surface border border-border hover:border-primary/60 hover:bg-surface-elevated transition-colors font-label text-xs sm:text-label-sm text-on-surface disabled:opacity-60 whitespace-nowrap"
         >
           <svg
             className="w-4 h-4 shrink-0 fill-current text-on-surface"
