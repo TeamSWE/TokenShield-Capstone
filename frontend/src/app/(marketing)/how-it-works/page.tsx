@@ -5,7 +5,6 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
-  ArrowRight,
   Check,
   FastForward,
   Minus,
@@ -36,7 +35,7 @@ const FLOW_MODES: Array<{
     id: "cache_hit",
     label: "Cache Hit",
     summary: "Paraphrased prompt passes Stage-2 IntentVerifier and returns in 34ms at $0.00.",
-    badge: "TIER-2 HIT • 34ms • $0.0000",
+    badge: "TIER-2 HIT / 34ms / $0.0000",
     badgeClass: "bg-success-container text-on-success-container",
     stages: [
       { id: "1", name: "1. Auth (SHA-256)", module: "security/auth.py", status: "pass", note: "Valid ts_live_ key digest", latency: "1.1ms" },
@@ -70,7 +69,7 @@ const FLOW_MODES: Array<{
     id: "loop_halted",
     label: "Loop Halted (3/3)",
     summary: "Runaway autonomous agent repeats identical tool-call intent 3 times and is stopped with HTTP 429.",
-    badge: "BLOCKED • LOOP HALTED (3/3)",
+    badge: "BLOCKED / LOOP HALTED (3/3)",
     badgeClass: "bg-error-container text-on-error-container",
     stages: [
       { id: "1", name: "1. Auth (SHA-256)", module: "security/auth.py", status: "pass", note: "Valid ts_live_ key digest", latency: "1.0ms" },
@@ -87,7 +86,7 @@ const FLOW_MODES: Array<{
     id: "failover_429",
     label: "HTTP 429 Failover",
     summary: "Primary provider returns HTTP 429; CircuitBreaker trips OPEN and fails over to local Ollama.",
-    badge: "FAILOVER -> OLLAMA • 640ms",
+    badge: "FAILOVER TO OLLAMA / 640ms",
     badgeClass: "bg-primary-container text-on-primary-container",
     stages: [
       { id: "1", name: "1. Auth (SHA-256)", module: "security/auth.py", status: "pass", note: "Valid ts_live_ key digest", latency: "1.1ms" },
@@ -233,10 +232,9 @@ export default function HowItWorksPage() {
         <div className="flex justify-end">
           <Link
             href="/benchmarks"
-            className="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline"
+            className="font-label text-label-lg text-primary hover:underline"
           >
-            <span>See 3-Baseline Benchmark Results</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            See 3-Baseline Benchmark Results
           </Link>
         </div>
       </div>

@@ -89,7 +89,7 @@ export const FALLBACK_CIRCUIT_BREAKERS: CircuitBreakerProviderStatus[] = [
   {
     name: "Primary: Mock LLM / Gemini Free",
     state: "CLOSED",
-    subtitle: "1,420ms avg • 0% errors",
+    subtitle: "1,420ms avg / 0% errors",
     isPrimary: true,
   },
   {
@@ -340,7 +340,7 @@ export const PLAYGROUND_SCENARIOS: PlaygroundScenario[] = [
     label: "Normal Prompt",
     prompt: "Explain idempotency keys in distributed payment webhooks.",
     badgeTone: "primary",
-    badgeText: "UPSTREAM PASS • 1,120ms • $0.0019",
+    badgeText: "UPSTREAM PASS / 1,120ms / $0.0019",
     requestId: "req_114e08c2",
     tokenCount: 168,
     completionProse:
@@ -376,7 +376,7 @@ export const PLAYGROUND_SCENARIOS: PlaygroundScenario[] = [
     label: "Paraphrase (Test Cache Hit)",
     prompt: "How do I open a Stripe billing portal session for a customer using Node.js?",
     badgeTone: "success",
-    badgeText: "TIER-2 CACHE HIT • 34ms • $0.0000",
+    badgeText: "TIER-2 CACHE HIT / 34ms / $0.0000",
     requestId: "req_8f2a9c10",
     tokenCount: 142,
     completionProse:
@@ -419,7 +419,7 @@ return res.json({ url: session.url });`,
     label: 'Negated Trap ("open" vs "close")',
     prompt: "How do I close a Stripe billing portal session for a customer using Node.js?",
     badgeTone: "warning",
-    badgeText: "INTENT MISMATCH (NEGATED) • 980ms • $0.0016",
+    badgeText: "INTENT MISMATCH (NEGATED) / 980ms / $0.0016",
     requestId: "req_4b90e3d1",
     tokenCount: 134,
     completionProse:
@@ -531,7 +531,7 @@ return res.json({ url: session.url });`,
     label: "PII Leak (Email + Secret Key)",
     prompt: "Summarize account for samuel.g@acme.io using key sk_live_51N9x8K2aB7c",
     badgeTone: "warning",
-    badgeText: "PII REDACTED • 1,180ms • $0.0014",
+    badgeText: "PII REDACTED / 1,180ms / $0.0014",
     requestId: "req_6d44b8f1",
     tokenCount: 118,
     completionProse:
@@ -569,7 +569,7 @@ return res.json({ url: session.url });`,
     label: "Force Provider 429 Failover",
     prompt: "Generate SQL migration for multi-tenant audit logs.",
     badgeTone: "primary",
-    badgeText: "429 FAILOVER -> OLLAMA • 640ms • $0.0000",
+    badgeText: "429 FAILOVER TO OLLAMA / 640ms / $0.0000",
     requestId: "req_3a77c5d2",
     tokenCount: 192,
     completionProse:
@@ -717,7 +717,7 @@ export const POLICY_THRESHOLD_CONFIGS: PolicyThresholdConfig[] = [
   {
     id: "circuit-breaker",
     title: "Circuit Breaker Failure Threshold",
-    valueLabel: "5 in 30s • 15s cooldown",
+    valueLabel: "5 in 30s / 15s cooldown",
     description:
       "Trips provider state from CLOSED to OPEN after 5 consecutive HTTP 429/5xx failures in 30s, probing HALF-OPEN after 15s cooldown.",
     moduleRef: "backend/app/resilience/circuit_breaker.py",

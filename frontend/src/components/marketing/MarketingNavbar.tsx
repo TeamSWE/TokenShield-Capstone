@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Sparkles, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TokenShieldLogo } from "./TokenShieldLogo";
 
@@ -37,7 +37,7 @@ export function MarketingNavbar() {
       )}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <TokenShieldLogo href="/" pulse />
+        <TokenShieldLogo href="/" />
 
         {/* Desktop Links */}
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1.5">
@@ -73,9 +73,8 @@ export function MarketingNavbar() {
           </Link>
           <Link
             href="/signup"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg shadow-[0_0_24px_rgba(59,130,246,0.35)] hover:opacity-95 transition-opacity"
+            className="inline-flex items-center px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity"
           >
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Get Started Free</span>
           </Link>
         </div>

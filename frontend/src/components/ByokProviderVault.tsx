@@ -316,8 +316,8 @@ export function ByokProviderVault({ projectId, projectsLive }: ByokProviderVault
                       {item.display_name}
                     </p>
                     <p className="font-mono text-mono-sm text-on-surface-muted truncate">
-                      {item.default_model} • {item.key_hint}
-                      {item.base_url ? ` • ${item.base_url}` : ""}
+                      {item.default_model} / {item.key_hint}
+                      {item.base_url ? ` / ${item.base_url}` : ""}
                     </p>
                   </div>
                 </div>
@@ -338,7 +338,7 @@ export function ByokProviderVault({ projectId, projectsLive }: ByokProviderVault
                         <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                       )}
                       <span>
-                        {probe.ok ? `OK • ${probe.latency_ms.toFixed(0)}ms` : probe.message}
+                        {probe.ok ? `OK (${probe.latency_ms.toFixed(0)}ms)` : probe.message}
                       </span>
                     </span>
                   )}

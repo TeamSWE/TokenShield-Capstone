@@ -250,7 +250,7 @@ function SignupFormContent() {
             className="w-full rounded-md bg-canvas border border-border px-3 py-1.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none"
           >
             <option value="indie">Indie / Student — $0/mo (Simulated)</option>
-            <option value="startup">Startup — $49/mo (Simulated • Popular)</option>
+            <option value="startup">Startup — $49/mo (Simulated, Popular)</option>
             <option value="enterprise">Enterprise — $199/mo (Simulated)</option>
           </select>
         </div>

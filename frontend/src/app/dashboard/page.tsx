@@ -291,7 +291,7 @@ export default function FinOpsOverviewPage() {
                   href="/dashboard/playground"
                   className="font-label text-label-sm text-primary hover:underline"
                 >
-                  Send a test request in Live Playground →
+                  Send a test request in Live Playground
                 </Link>
               )}
             </div>
@@ -386,7 +386,7 @@ export default function FinOpsOverviewPage() {
                         {prov.state}
                       </span>
                       <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-                        {Math.round(prov.avg_latency_ms)}ms avg • {prov.requests} reqs
+                        {Math.round(prov.avg_latency_ms)}ms avg / {prov.requests} reqs
                       </span>
                     </div>
                   </div>

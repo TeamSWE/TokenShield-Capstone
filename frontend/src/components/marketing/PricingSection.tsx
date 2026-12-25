@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
 
 const PLANS = [
@@ -50,34 +49,26 @@ const PLANS = [
 ];
 
 export function PricingSection() {
-  const prefersReduced = useReducedMotion();
-
   return (
     <section id="pricing" className="py-20 bg-transparent border-b border-border/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border font-mono text-mono-sm text-warning">
-            Simulated Billing Tiers (100% Free Open-Source Capstone Stack)
-          </span>
+        <div className="max-w-2xl space-y-2">
           <h2 className="font-headline text-3xl sm:text-4xl font-semibold tracking-tight text-on-surface">
             Predictable FinOps Guardrails
           </h2>
           <p className="font-body text-body-md text-on-surface-muted">
-            Select a simulated SaaS tier to prefill your developer workspace provisioning.
+            Simulated billing tiers (100% free open-source capstone stack) to prefill your
+            developer workspace provisioning.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
-          {PLANS.map((plan, idx) => (
-            <motion.article
+          {PLANS.map((plan) => (
+            <article
               key={plan.id}
-              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-              whileInView={prefersReduced ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.35, delay: idx * 0.08 }}
               className={`rounded-lg p-6 flex flex-col justify-between gap-6 border ${
                 plan.popular
-                  ? "bg-surface-elevated/85 backdrop-blur-md border-primary shadow-[0_0_32px_rgba(59,130,246,0.16)]"
+                  ? "bg-surface-elevated/85 backdrop-blur-md border-primary"
                   : "bg-[#111114]/80 backdrop-blur-md border-border"
               }`}
             >
@@ -85,7 +76,7 @@ export function PricingSection() {
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-headline text-headline-md text-on-surface">{plan.name}</h3>
                   {plan.popular && (
-                    <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container">
+                    <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded bg-primary-container text-on-primary-container">
                       Most Popular
                     </span>
                   )}
@@ -128,7 +119,7 @@ export function PricingSection() {
               >
                 Choose {plan.name}
               </Link>
-            </motion.article>
+            </article>
           ))}
         </div>
       </div>
