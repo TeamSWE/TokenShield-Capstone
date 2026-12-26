@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, FastForward, Minus, Play, Zap } from "lucide-react";
+import { AlertTriangle, Check, FastForward, Loader2, Minus, Play, Zap } from "lucide-react";
 import { useTokenShield } from "@/components/TokenShieldContext";
 import { fetchPlaygroundStatus, sendPlaygroundCompletion } from "@/lib/api";
 import { PLAYGROUND_SCENARIOS } from "@/lib/mockData";
@@ -59,7 +59,18 @@ export default function LivePlaygroundPage() {
   const [liveResult, setLiveResult] = useState<ChatCompletionResponsePayload | null>(null);
   const [liveError, setLiveError] = useState<{ status: number; detail: string } | null>(null);
   const [playgroundStatus, setPlaygroundStatus] = useState<PlaygroundStatusResponse | null>(null);
-  const [mobilePane, setMobilePane] = useState<"compose" | "response" | "pipeline">("compose");
+  const [mobilePane, setMobilePane] = useState<"compose" | "pipeline" | "response">("compose");
+  const [traceAnimating, setTraceAnimating] = useState(false);
+  const [activeTraceStep, setActiveTraceStep] = useState<number>(-1);
+  const traceIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const traceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (traceIntervalRef.current) clearInterval(traceIntervalRef.current);
+      if (traceTimeoutRef.current) clearTimeout(traceTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -88,8 +99,18 @@ export default function LivePlaygroundPage() {
 
   const handleSend = async () => {
     if (!prompt.trim()) return;
+    if (traceIntervalRef.current) clearInterval(traceIntervalRef.current);
+    if (traceTimeoutRef.current) clearTimeout(traceTimeoutRef.current);
+
     setSending(true);
     setLiveError(null);
+    setMobilePane("pipeline");
+    setTraceAnimating(true);
+    setActiveTraceStep(0);
+
+    traceIntervalRef.current = setInterval(() => {
+      setActiveTraceStep((prev) => (prev < 6 ? prev + 1 : prev));
+    }, 140);
 
     const extraHeaders: Record<string, string> = {
       "X-Playground-Mode": "true",
@@ -115,8 +136,12 @@ export default function LivePlaygroundPage() {
       apiKeyInput,
       extraHeaders
     );
+
+    if (traceIntervalRef.current) {
+      clearInterval(traceIntervalRef.current);
+      traceIntervalRef.current = null;
+    }
     setSending(false);
-    setMobilePane("response");
 
     if (res.ok && res.data) {
       setLiveResult(res.data);
@@ -139,6 +164,13 @@ export default function LivePlaygroundPage() {
             : `Gateway API unreachable on ${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}`,
       });
     }
+
+    setActiveTraceStep(7);
+    traceTimeoutRef.current = setTimeout(() => {
+      setTraceAnimating(false);
+      setActiveTraceStep(-1);
+      setMobilePane("response");
+    }, 380);
   };
 
   const badgeTone = liveError
@@ -243,8 +275,8 @@ export default function LivePlaygroundPage() {
         {(
           [
             { id: "compose", label: "Compose" },
-            { id: "response", label: "Response" },
             { id: "pipeline", label: "Pipeline" },
+            { id: "response", label: "Response" },
           ] as const
         ).map((tab) => {
           const active = mobilePane === tab.id;
@@ -267,7 +299,7 @@ export default function LivePlaygroundPage() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[30fr_40fr_30fr] gap-gutter-md items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-4 items-stretch">
         {/* 1. Left Control Panel (30% width) */}
         <section
           aria-label="Simulation Controls"
@@ -488,10 +520,135 @@ export default function LivePlaygroundPage() {
         </div>
       </section>
 
-      {/* 2. Center Response & Diff View (40% width) */}
+      {/* 2. Center Middleware Pipeline Trace */}
+      <section
+        aria-label="Middleware Pipeline Trace"
+        className={`bg-surface border border-border rounded-md p-4 flex-col gap-4 min-w-0 ${
+          mobilePane === "pipeline" ? "flex" : "hidden lg:flex"
+        }`}
+      >
+        <header className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+          <h2 className="type-section-title">Middleware Pipeline</h2>
+          <span
+            className={`type-mono-value ${
+              traceAnimating ? "text-primary" : "text-success"
+            }`}
+          >
+            {traceAnimating
+              ? `Stage ${Math.min(activeTraceStep + 1, traceSteps.length)}/${traceSteps.length}`
+              : liveResult
+                ? `${liveResult.tokenshield_meta.latency_ms.toFixed(1)} ms`
+                : `${activeScenario.rawMeta.latency_ms.toFixed(1)} ms`}
+          </span>
+        </header>
+
+        <ol className="flex flex-col flex-1 justify-between">
+          {traceSteps.map((s, index) => {
+            const isLast = index === traceSteps.length - 1;
+            const isRunningStep = traceAnimating && index === activeTraceStep;
+            const isDoneInTrace = traceAnimating && index < activeTraceStep;
+            const isPendingInTrace = traceAnimating && index > activeTraceStep;
+
+            const badgeStyle = isRunningStep
+              ? "bg-primary-container text-primary border-primary"
+              : isDoneInTrace
+                ? "bg-primary-container/60 text-primary border-primary/50"
+                : isPendingInTrace
+                  ? "bg-canvas text-on-surface-disabled border-border"
+                  : s.status === "pass" || s.status === "hit"
+                    ? "bg-success-container text-success border-border"
+                    : s.status === "warn"
+                      ? "bg-warning-container text-warning border-border"
+                      : s.status === "block"
+                        ? "bg-error-container text-error border-border"
+                        : "bg-surface-elevated text-on-surface-muted border-border";
+
+            return (
+              <li
+                key={s.step}
+                className={`relative flex items-start gap-3 transition-all duration-200 ${
+                  isLast ? "" : "pb-4"
+                } ${isRunningStep ? "bg-surface-elevated/80 rounded-md px-2 py-1.5 -mx-2" : ""} ${
+                  isPendingInTrace ? "opacity-45" : "opacity-100"
+                }`}
+              >
+                {!isLast && (
+                  <span
+                    className={`absolute left-3 top-6 bottom-0 w-px transition-colors duration-200 ${
+                      isDoneInTrace || isRunningStep ? "bg-primary" : "bg-border"
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 z-10 transition-colors duration-200 ${badgeStyle}`}
+                >
+                  {isRunningStep ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : isDoneInTrace ? (
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : isPendingInTrace ? (
+                    <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : s.status === "hit" ? (
+                    <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : s.status === "skip" ? (
+                    <FastForward className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : s.status === "miss" ? (
+                    <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : s.status === "warn" || s.status === "block" ? (
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                </span>
+                <div className="flex-1 min-w-0 flex items-center justify-between gap-2 pt-0.5">
+                  <span
+                    className={`font-sans text-xs sm:text-[13px] transition-colors duration-200 ${
+                      isRunningStep
+                        ? "text-on-surface font-medium"
+                        : isPendingInTrace || s.status === "skip" || s.status === "miss"
+                          ? "text-on-surface-muted"
+                          : "text-on-surface"
+                    }`}
+                  >
+                    {s.step}
+                  </span>
+                  <span
+                    className={`type-mono-value shrink-0 transition-colors duration-200 ${
+                      isRunningStep
+                        ? "text-primary"
+                        : isDoneInTrace
+                          ? "text-primary"
+                          : isPendingInTrace
+                            ? "text-on-surface-disabled"
+                            : s.status === "hit"
+                              ? "text-success"
+                              : s.status === "block"
+                                ? "text-error"
+                                : s.status === "warn"
+                                  ? "text-warning"
+                                  : "text-on-surface-muted"
+                    }`}
+                  >
+                    {isRunningStep
+                      ? "Running"
+                      : isDoneInTrace
+                        ? "Done"
+                        : isPendingInTrace
+                          ? "Queued"
+                          : s.detail}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {/* 3. Right Response & Diff View */}
       <section
         aria-label="Gateway Response and Prompt Diff"
-        className={`bg-surface border border-border rounded-md p-4 flex-col gap-4 ${
+        className={`bg-surface border border-border rounded-md p-4 flex-col gap-4 min-w-0 ${
           mobilePane === "response" ? "flex" : "hidden lg:flex"
         }`}
       >
@@ -505,12 +662,12 @@ export default function LivePlaygroundPage() {
                 className={`w-2 h-2 rounded-full shrink-0 ${badgeStyles.dot}`}
                 aria-hidden="true"
               />
-              <span className="font-mono text-mono-sm font-semibold tabular-nums">
+              <span className="type-mono-value font-semibold">
                 {badgeLabel}
               </span>
             </div>
           </div>
-          <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+          <span className="type-mono-value text-on-surface-muted">
             {displayedReqId}
           </span>
         </header>
@@ -523,7 +680,7 @@ export default function LivePlaygroundPage() {
                 role="tab"
                 aria-selected={activeTab === "completion"}
                 onClick={() => setActiveTab("completion")}
-                className={`px-2.5 py-1 rounded-sm font-label text-label-sm ${
+                className={`px-2.5 py-1 rounded-sm font-sans font-medium text-xs ${
                   activeTab === "completion"
                     ? "bg-surface border border-border text-on-surface"
                     : "border border-transparent text-on-surface-muted hover:text-on-surface"
@@ -536,22 +693,22 @@ export default function LivePlaygroundPage() {
                 role="tab"
                 aria-selected={activeTab === "json"}
                 onClick={() => setActiveTab("json")}
-                className={`px-2.5 py-1 rounded-sm font-mono text-mono-sm ${
+                className={`px-2.5 py-1 rounded-sm font-mono text-xs ${
                   activeTab === "json"
                     ? "bg-surface border border-border text-on-surface"
                     : "border border-transparent text-on-surface-muted hover:text-on-surface"
                 }`}
               >
-                Raw JSON (tokenshield_meta)
+                Raw JSON
               </button>
             </div>
             <div className="flex items-center gap-2">
               {liveResult?.tokenshield_meta.key_source && (
                 <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-surface border border-border text-on-surface-muted">
-                  key_source: {liveResult.tokenshield_meta.key_source}
+                  {liveResult.tokenshield_meta.key_source}
                 </span>
               )}
-              <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+              <span className="type-mono-value text-on-surface-muted">
                 {displayedTokens} tokens
               </span>
             </div>
@@ -564,12 +721,12 @@ export default function LivePlaygroundPage() {
                   {liveError.detail}
                 </pre>
               ) : liveResult ? (
-                <p className="font-body text-body-md text-on-surface whitespace-pre-wrap">
+                <p className="font-sans text-sm leading-relaxed text-on-surface whitespace-pre-wrap">
                   {liveResult.choices[0]?.message?.content ?? "(Empty completion)"}
                 </p>
               ) : (
                 <>
-                  <p className="font-body text-body-md text-on-surface">
+                  <p className="font-sans text-sm leading-relaxed text-on-surface">
                     {activeScenario.completionProse}
                   </p>
                   {activeScenario.completionCode && (
@@ -591,19 +748,15 @@ export default function LivePlaygroundPage() {
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <h2 className="font-label text-label-sm uppercase text-on-surface-muted">
-              Original Prompt vs. Redacted / Matched Prompt
-            </h2>
-            <span className="font-mono text-mono-sm text-success tabular-nums">
+            <h2 className="type-label">Prompt Diff</h2>
+            <span className="type-mono-value text-success">
               {activeScenario.diffTag}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="bg-canvas border border-border rounded p-3 flex flex-col gap-1.5">
-              <span className="font-label text-label-sm text-on-surface-muted">
-                Incoming Prompt
-              </span>
+              <span className="type-label">Incoming</span>
               <p className="font-mono text-mono-sm text-on-surface break-words">
                 <HighlightedText
                   text={liveResult ? prompt : activeScenario.diffOriginalPlain}
@@ -613,9 +766,7 @@ export default function LivePlaygroundPage() {
               </p>
             </div>
             <div className="bg-canvas border border-border rounded p-3 flex flex-col gap-1.5">
-              <span className="font-label text-label-sm text-on-surface-muted">
-                {activeScenario.diffRightLabel}
-              </span>
+              <span className="type-label">{activeScenario.diffRightLabel}</span>
               <p className="font-mono text-mono-sm text-on-surface break-words">
                 <HighlightedText
                   text={
@@ -630,89 +781,6 @@ export default function LivePlaygroundPage() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* 3. Right Middleware Pipeline Trace (30% width) */}
-      <section
-        aria-label="Middleware Pipeline Trace"
-        className={`bg-surface border border-border rounded-md p-4 flex-col gap-4 ${
-          mobilePane === "pipeline" ? "flex" : "hidden lg:flex"
-        }`}
-      >
-        <header className="flex items-center justify-between gap-2 pb-3 border-b border-border">
-          <h2 className="font-headline text-headline-md text-on-surface">
-            Middleware Pipeline Trace
-          </h2>
-          <span className="font-mono text-mono-sm text-success tabular-nums">
-            {liveResult
-              ? `${liveResult.tokenshield_meta.latency_ms.toFixed(1)} ms`
-              : `${activeScenario.rawMeta.latency_ms.toFixed(1)} ms total`}
-          </span>
-        </header>
-
-        <ol className="flex flex-col flex-1 justify-between">
-          {traceSteps.map((s, index) => {
-            const isLast = index === traceSteps.length - 1;
-            const badgeStyle =
-              s.status === "pass" || s.status === "hit"
-                ? "bg-success-container text-success"
-                : s.status === "warn"
-                  ? "bg-warning-container text-warning"
-                  : s.status === "block"
-                    ? "bg-error-container text-error"
-                    : "bg-surface-elevated text-on-surface-muted";
-
-            return (
-              <li key={s.step} className={`relative flex items-start gap-3 ${isLast ? "" : "pb-4"}`}>
-                {!isLast && (
-                  <span
-                    className="absolute left-3 top-6 bottom-0 w-px bg-border"
-                    aria-hidden="true"
-                  />
-                )}
-                <span
-                  className={`w-6 h-6 rounded-full border border-border flex items-center justify-center shrink-0 z-10 ${badgeStyle}`}
-                >
-                  {s.status === "hit" ? (
-                    <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : s.status === "skip" ? (
-                    <FastForward className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : s.status === "miss" ? (
-                    <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : s.status === "warn" || s.status === "block" ? (
-                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                </span>
-                <div className="flex-1 min-w-0 flex items-center justify-between gap-2 pt-0.5">
-                  <span
-                    className={`font-body text-body-sm ${
-                      s.status === "skip" || s.status === "miss"
-                        ? "text-on-surface-muted"
-                        : "text-on-surface"
-                    }`}
-                  >
-                    {s.step}
-                  </span>
-                  <span
-                    className={`font-mono text-mono-sm tabular-nums shrink-0 ${
-                      s.status === "hit"
-                        ? "text-success"
-                        : s.status === "block"
-                          ? "text-error"
-                          : s.status === "warn"
-                            ? "text-warning"
-                            : "text-on-surface-muted"
-                    }`}
-                  >
-                    {s.detail}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
       </section>
       </div>
     </div>
