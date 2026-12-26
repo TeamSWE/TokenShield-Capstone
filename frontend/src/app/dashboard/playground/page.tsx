@@ -115,6 +115,9 @@ export default function LivePlaygroundPage() {
     const extraHeaders: Record<string, string> = {
       "X-Playground-Mode": "true",
     };
+    if (selectedProject?.id) {
+      extraHeaders["X-Project-Id"] = selectedProject.id;
+    }
     const isFaultPreset = selectedScenarioId === "failover" || selectedScenarioId === "loop";
     if (selectedScenarioId === "failover") {
       extraHeaders["X-Mock-Mode"] = "rate_limit";
@@ -299,7 +302,7 @@ export default function LivePlaygroundPage() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-4 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-4 items-start">
         {/* 1. Left Control Panel (30% width) */}
         <section
           aria-label="Simulation Controls"

@@ -76,10 +76,23 @@ class AuthService:
         """
         if not authorization:
             if self.settings.allow_dev_passthrough_auth:
+                header_project_id = (
+                    ctx.extra_headers.get("x-project-id")
+                    or ctx.extra_headers.get("X-Project-Id")
+                )
+                is_playground = (
+                    ctx.extra_headers.get("x-playground-mode")
+                    or ctx.extra_headers.get("X-Playground-Mode")
+                ) == "true"
+                resolved_project_id = (
+                    header_project_id.strip()
+                    if is_playground and header_project_id and header_project_id.strip()
+                    else "dev-project"
+                )
                 return ctx.model_copy(
                     update={
                         "org_id": "dev-org",
-                        "project_id": "dev-project",
+                        "project_id": resolved_project_id,
                         "api_key_id": None,
                     }
                 )
