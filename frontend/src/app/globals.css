@@ -47,3 +47,34 @@ textarea {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@layer components {
+  .type-page-title {
+    @apply font-display font-semibold tracking-tight leading-[1.2] text-on-surface;
+    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  }
+
+  .type-section-title {
+    @apply font-display font-semibold tracking-[-0.015em] leading-[1.3] text-on-surface;
+    font-size: clamp(1rem, 1.4vw, 1.2rem);
+  }
+
+  .type-kpi {
+    @apply font-display font-semibold tabular-nums tracking-[-0.03em] leading-[1.1];
+    font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+  }
+
+  .type-body {
+    @apply font-sans leading-[1.55] text-[#A1A1AA];
+    font-size: clamp(0.875rem, 1vw, 0.9375rem);
+  }
+
+  .type-label {
+    @apply font-sans font-medium text-[0.75rem] tracking-[0.01em] text-[#A1A1AA];
+  }
+
+  .type-mono-value {
+    @apply font-mono tabular-nums;
+    font-size: clamp(0.75rem, 0.95vw, 0.84rem);
+  }
+}

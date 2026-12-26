@@ -315,27 +315,8 @@ export default function LivePlaygroundPage() {
             )}
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="playground-api-key"
-              className="font-label text-label-sm uppercase text-on-surface-muted"
-            >
-              Project ({selectedProject?.name ?? "Workspace"}) Bearer Key
-            </label>
-            <input
-              id="playground-api-key"
-              type="text"
-              value={apiKeyInput}
-              onChange={(e) => setApiKeyInput(e.target.value)}
-              placeholder="Bearer ts_live_... (optional if demo bypass disabled)"
-              className="w-full rounded bg-canvas border border-border px-3 py-2 font-mono text-mono-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-
           <div className="flex flex-col gap-2">
-            <span className="font-label text-label-sm uppercase text-on-surface-muted">
-              Simulation Scenario
-            </span>
+            <span className="type-label">Scenario</span>
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Simulation Scenarios">
               {PLAYGROUND_SCENARIOS.map((sc) => {
                 const pressed = sc.id === selectedScenarioId;
@@ -358,136 +339,134 @@ export default function LivePlaygroundPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 pt-2 border-t border-border-subtle">
-            <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-col gap-1.5 pt-2 border-t border-border-subtle">
+            <label htmlFor="model-select" className="type-label">
+              Target Model
+            </label>
+            <select
+              id="model-select"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              className="w-full h-11 md:h-9 rounded bg-canvas border border-border px-2.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="gpt-4o-mini">gpt-4o-mini</option>
+              <option value="gpt-4o">gpt-4o</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="llama3">llama3</option>
+              <option value="mock-gpt">mock-gpt</option>
+            </select>
+          </div>
+
+          <details className="group pt-2 border-t border-border-subtle">
+            <summary className="cursor-pointer list-none flex items-center justify-between py-1 type-label text-on-surface-muted hover:text-on-surface select-none">
+              <span>Advanced</span>
+              <span className="font-mono text-[11px] group-open:hidden">Show</span>
+              <span className="font-mono text-[11px] hidden group-open:inline">Hide</span>
+            </summary>
+
+            <div className="flex flex-col gap-3 pt-3">
               <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="model-select"
-                  className="font-label text-label-sm uppercase text-on-surface-muted"
-                >
-                  Target Model
-                </label>
-                <select
-                  id="model-select"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  className="w-full rounded bg-canvas border border-border px-2.5 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <option value="gpt-4o-mini">gpt-4o-mini</option>
-                  <option value="gpt-4o">gpt-4o</option>
-                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-                  <option value="llama3">llama3</option>
-                  <option value="mock-gpt">mock-gpt</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="provider-select"
-                  className="font-label text-label-sm uppercase text-on-surface-muted"
-                >
-                  Preferred Provider
-                </label>
-                <select
-                  id="provider-select"
-                  value={preferredProvider}
-                  onChange={(e) => setPreferredProvider(e.target.value)}
-                  className="w-full rounded bg-canvas border border-border px-2.5 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <option value="auto">Auto (Failover Chain)</option>
-                  <option value="openai">OpenAI</option>
-                  <option value="gemini">Gemini</option>
-                  <option value="ollama">Ollama</option>
-                  <option value="mock">Mock LLM</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <label
-                  htmlFor="session-id-input"
-                  className="font-label text-label-sm uppercase text-on-surface-muted"
-                >
-                  Session ID
+                <label htmlFor="playground-api-key" className="type-label">
+                  Bearer Key ({selectedProject?.name ?? "Workspace"})
                 </label>
                 <input
-                  id="session-id-input"
+                  id="playground-api-key"
                   type="text"
-                  value={sessionId}
-                  onChange={(e) => setSessionId(e.target.value)}
-                  className="w-full rounded bg-canvas border border-border px-2.5 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  placeholder="ts_live_... (optional)"
+                  className="w-full h-11 md:h-9 rounded bg-canvas border border-border px-3 font-mono text-mono-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
-            </div>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="sim-slider"
-                  className="font-label text-label-sm uppercase text-on-surface-muted"
-                >
-                  Semantic Similarity Threshold
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="provider-select" className="type-label">
+                    Preferred Provider
+                  </label>
+                  <select
+                    id="provider-select"
+                    value={preferredProvider}
+                    onChange={(e) => setPreferredProvider(e.target.value)}
+                    className="w-full h-11 md:h-9 rounded bg-canvas border border-border px-2.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="auto">Auto (Failover Chain)</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="gemini">Gemini</option>
+                    <option value="ollama">Ollama</option>
+                    <option value="mock">Mock LLM</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="session-id-input" className="type-label">
+                    Session ID
+                  </label>
+                  <input
+                    id="session-id-input"
+                    type="text"
+                    value={sessionId}
+                    onChange={(e) => setSessionId(e.target.value)}
+                    className="w-full h-11 md:h-9 rounded bg-canvas border border-border px-2.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="sim-slider" className="type-label">
+                    Semantic Threshold
+                  </label>
+                  <span className="type-mono-value text-primary">{simThreshold.toFixed(2)}</span>
+                </div>
+                <input
+                  id="sim-slider"
+                  type="range"
+                  min="0.75"
+                  max="0.98"
+                  step="0.01"
+                  value={simThreshold}
+                  onChange={(e) => setSimThreshold(Number(e.target.value))}
+                  className="w-full accent-primary bg-canvas cursor-pointer"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5 pt-1">
+                <label className="flex items-center justify-between gap-2 py-1 cursor-pointer">
+                  <span className="font-sans text-xs text-on-surface">Stage-2 Intent Verifier</span>
+                  <input
+                    type="checkbox"
+                    checked={intentVerifierEnabled}
+                    onChange={(e) => setIntentVerifierEnabled(e.target.checked)}
+                    className="rounded border-border bg-canvas text-primary focus:ring-primary"
+                  />
                 </label>
-                <span className="font-mono text-mono-sm text-primary tabular-nums">
-                  {simThreshold.toFixed(2)}
-                </span>
-              </div>
-              <input
-                id="sim-slider"
-                type="range"
-                min="0.75"
-                max="0.98"
-                step="0.01"
-                value={simThreshold}
-                onChange={(e) => setSimThreshold(Number(e.target.value))}
-                className="w-full accent-primary bg-canvas cursor-pointer"
-              />
-              <div className="flex items-center justify-between font-mono text-mono-sm text-on-surface-muted tabular-nums">
-                <span>0.75</span>
-                <span>0.98</span>
+                <label className="flex items-center justify-between gap-2 py-1 cursor-pointer">
+                  <span className="font-sans text-xs text-on-surface">PII Redactor</span>
+                  <input
+                    type="checkbox"
+                    checked={piiRedactorEnabled}
+                    onChange={(e) => setPiiRedactorEnabled(e.target.checked)}
+                    className="rounded border-border bg-canvas text-primary focus:ring-primary"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2 py-1 cursor-pointer">
+                  <span className="font-sans text-xs text-on-surface">Loop Circuit Breaker</span>
+                  <input
+                    type="checkbox"
+                    checked={loopBreakerEnabled}
+                    onChange={(e) => setLoopBreakerEnabled(e.target.checked)}
+                    className="rounded border-border bg-canvas text-primary focus:ring-primary"
+                  />
+                </label>
               </div>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-2 pt-2 border-t border-border-subtle">
-            <span className="font-label text-label-sm uppercase text-on-surface-muted">
-              Active Guardrails
-            </span>
-            <label className="flex items-center justify-between gap-2 py-1 cursor-pointer">
-              <span className="font-body text-body-sm text-on-surface">
-                Stage-2 Intent Verifier
-              </span>
-              <input
-                type="checkbox"
-                checked={intentVerifierEnabled}
-                onChange={(e) => setIntentVerifierEnabled(e.target.checked)}
-                className="rounded border-border bg-canvas text-primary focus:ring-primary"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 py-1 cursor-pointer">
-              <span className="font-body text-body-sm text-on-surface">PII Redactor</span>
-              <input
-                type="checkbox"
-                checked={piiRedactorEnabled}
-                onChange={(e) => setPiiRedactorEnabled(e.target.checked)}
-                className="rounded border-border bg-canvas text-primary focus:ring-primary"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 py-1 cursor-pointer">
-              <span className="font-body text-body-sm text-on-surface">Loop Circuit Breaker</span>
-              <input
-                type="checkbox"
-                checked={loopBreakerEnabled}
-                onChange={(e) => setLoopBreakerEnabled(e.target.checked)}
-                className="rounded border-border bg-canvas text-primary focus:ring-primary"
-              />
-            </label>
-          </div>
+          </details>
         </div>
 
         <div className="flex flex-col gap-2.5 pt-2 border-t border-border-subtle">
-          <label
-            htmlFor="prompt-input"
-            className="font-label text-label-sm uppercase text-on-surface-muted"
-          >
-            Prompt Payload
+          <label htmlFor="prompt-input" className="type-label">
+            Prompt
           </label>
           <textarea
             id="prompt-input"
@@ -501,10 +480,10 @@ export default function LivePlaygroundPage() {
             type="button"
             disabled={sending}
             onClick={handleSend}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="w-full h-11 md:h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded bg-primary text-on-primary font-sans font-medium text-[13px] whitespace-nowrap transition-colors duration-state-change ease-state-change hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{sending ? "Dispatching..." : "Send through Kella | ኬላ"}</span>
+            <span>{sending ? "Dispatching..." : "Send"}</span>
           </button>
         </div>
       </section>

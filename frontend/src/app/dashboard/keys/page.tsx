@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { CheckCircle2, Plus, Save, Trash2 } from "lucide-react";
 import { ByokProviderVault } from "@/components/ByokProviderVault";
 import { useTokenShield } from "@/components/TokenShieldContext";
 import { fetchAnalyticsSummary, fetchProjectKeys, revokeApiKey, updateProject } from "@/lib/api";
@@ -149,16 +149,13 @@ export default function ApiKeysAndBudgetsPage() {
       {/* 1. Project Budget & Rate Limit Card */}
       <section
         aria-label="Project Budget and Rate Limits"
-        className="bg-surface border border-border rounded-md p-5 flex flex-col gap-5"
+        className="bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col gap-5"
       >
         <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-headline text-headline-md text-on-surface">
-              Project Budget &amp; Rate Limits
-            </h2>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-elevated border border-border font-mono text-mono-sm text-on-surface-muted">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
-              {selectedProject.name} — ${monthlyBudgetUsd.toFixed(0)}/mo Cap
+            <h2 className="type-section-title">Project Budget &amp; Rate Limits</h2>
+            <span className="type-mono-value px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted">
+              ${monthlyBudgetUsd.toFixed(0)}/mo cap
             </span>
           </div>
           {savedBanner && (
@@ -248,14 +245,14 @@ export default function ApiKeysAndBudgetsPage() {
               type="text"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              className="w-full px-3 py-2 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full h-11 md:h-9 px-3 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="rate-limit-rpm"
-              className="font-label text-label-sm text-on-surface-muted"
+              className="type-label"
             >
               Token-Bucket Limit (req/min)
             </label>
@@ -266,14 +263,14 @@ export default function ApiKeysAndBudgetsPage() {
               max={100000}
               value={rateLimitRpm}
               onChange={(e) => setRateLimitRpm(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full h-11 md:h-9 px-3 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="monthly-budget-cap"
-              className="font-label text-label-sm text-on-surface-muted"
+              className="type-label"
             >
               Monthly Budget Cap ($)
             </label>
@@ -284,7 +281,7 @@ export default function ApiKeysAndBudgetsPage() {
               step={5}
               value={monthlyBudgetUsd}
               onChange={(e) => setMonthlyBudgetUsd(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full h-11 md:h-9 px-3 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
@@ -292,7 +289,7 @@ export default function ApiKeysAndBudgetsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 disabled:opacity-60 whitespace-nowrap"
+              className="w-full md:w-auto inline-flex items-center justify-center gap-1.5 h-11 md:h-9 px-4 rounded bg-primary text-on-primary font-sans font-medium text-[13px] transition-colors duration-state-change ease-state-change hover:opacity-90 disabled:opacity-60 whitespace-nowrap"
             >
               <Save className="w-4 h-4" aria-hidden="true" />
               <span>{saving ? "Saving..." : "Save Guardrails"}</span>
@@ -302,34 +299,23 @@ export default function ApiKeysAndBudgetsPage() {
       </section>
 
       {/* 2. Active API Keys Table */}
-      <section aria-label="Active API Keys" className="flex flex-col gap-gutter-sm">
+      <section aria-label="Active API Keys" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-headline text-headline-md text-on-surface">Project API Keys</h2>
-            <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted tabular-nums">
-              {keys.length} keys
+            <h2 className="type-section-title">Project API Keys</h2>
+            <span className="type-mono-value px-2 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted">
+              {keys.length}
             </span>
           </div>
 
           <button
             type="button"
             onClick={openCreateKeyModal}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 h-11 md:h-9 px-3.5 rounded bg-primary text-on-primary font-sans font-medium text-[13px] transition-colors duration-state-change ease-state-change hover:opacity-90 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Generate New Key</span>
+            <span>Generate Key</span>
           </button>
-        </div>
-
-        <div
-          role="note"
-          className="px-3.5 py-2.5 rounded-md bg-surface border border-border flex items-center gap-2.5"
-        >
-          <ShieldCheck className="w-[18px] h-[18px] text-primary shrink-0" aria-hidden="true" />
-          <p className="font-body text-body-sm text-on-surface-muted">
-            Keys are stored as salted SHA-256 hashes. Plaintext keys are shown only once on
-            creation.
-          </p>
         </div>
 
         {/* Mobile Native List View */}

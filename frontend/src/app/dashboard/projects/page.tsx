@@ -193,28 +193,21 @@ function ProjectsManagementContent() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Header */}
-      <section className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4">
+      <section className="bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <FolderKanban className="w-5 h-5 text-primary" aria-hidden="true" />
-              <h2 className="font-headline text-headline-md text-on-surface">
-                {organization?.name || "Workspace Projects"}
-              </h2>
-              <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted tabular-nums">
-                {projects.length} {projects.length === 1 ? "project" : "projects"}
-              </span>
-            </div>
-            <p className="font-body text-body-sm text-on-surface-muted">
-              Each project has isolated API keys, BYOK AI providers, semantic cache indices, and
-              FinOps budget limits.
-            </p>
+          <div className="flex items-center gap-2.5">
+            <h2 className="type-section-title">
+              {organization?.name || "Workspace Projects"}
+            </h2>
+            <span className="type-mono-value px-2 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted">
+              {projects.length}
+            </span>
           </div>
 
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 h-11 md:h-9 px-4 rounded bg-primary text-on-primary font-sans font-medium text-[13px] hover:opacity-90 transition-opacity whitespace-nowrap"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>New Project</span>
@@ -233,7 +226,7 @@ function ProjectsManagementContent() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search projects..."
-              className="w-full pl-9 pr-3 py-1.5 rounded bg-canvas border border-border font-body text-body-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none"
+              className="w-full h-11 md:h-9 pl-9 pr-3 rounded bg-canvas border border-border font-sans text-sm text-on-surface placeholder:text-on-surface-disabled focus:border-primary focus:outline-none"
             />
           </div>
 

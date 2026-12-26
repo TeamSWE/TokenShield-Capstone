@@ -182,20 +182,18 @@ function ResilienceBenchmarksContent({
           </section>
 
           {/* Circuit Breaker & Blocked Reason Diagnostics */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
-            <article className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4">
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <article className="bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col gap-3">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="font-headline text-headline-md text-on-surface">
-                  Upstream Circuit Breakers
-                </h2>
-                <span className="font-mono text-mono-sm text-on-surface-muted">
+                <h2 className="type-section-title">Upstream Circuit Breakers</h2>
+                <span className="type-mono-value text-on-surface-muted">
                   {providers.length} providers
                 </span>
               </header>
 
-              <div className="divide-y divide-border-subtle border border-border rounded bg-canvas">
+              <div className="divide-y divide-white/8">
                 {providers.length === 0 ? (
-                  <div className="px-4 py-6 text-center font-mono text-mono-sm text-on-surface-muted">
+                  <div className="py-6 text-center type-mono-value text-on-surface-muted">
                     {loading ? "Loading provider circuit states..." : "No provider telemetry."}
                   </div>
                 ) : (
@@ -205,14 +203,14 @@ function ResilienceBenchmarksContent({
                     return (
                       <div
                         key={p.provider_name}
-                        className="px-4 py-3 flex items-center justify-between gap-2"
+                        className="py-3 flex items-center justify-between gap-2"
                       >
-                        <span className="font-title text-title-sm text-on-surface">
+                        <span className="font-sans font-medium text-sm text-on-surface">
                           {p.provider_name}
                         </span>
                         <div className="flex items-center gap-2">
                           <span
-                            className={`font-mono text-mono-sm px-2 py-0.5 rounded-full ${
+                            className={`type-mono-value px-2 py-0.5 rounded-full ${
                               isOpen
                                 ? "bg-error-container text-on-error-container"
                                 : isHalfOpen
@@ -222,7 +220,7 @@ function ResilienceBenchmarksContent({
                           >
                             {p.state}
                           </span>
-                          <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                          <span className="type-mono-value text-on-surface-muted">
                             {Math.round(p.avg_latency_ms)} ms / {p.requests} reqs
                           </span>
                         </div>
@@ -233,17 +231,15 @@ function ResilienceBenchmarksContent({
               </div>
             </article>
 
-            <article className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4">
+            <article className="bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col gap-3">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="font-headline text-headline-md text-on-surface">
-                  Enforced Security &amp; Guardrail Triggers
-                </h2>
+                <h2 className="type-section-title">Guardrail Triggers</h2>
                 <ShieldAlert className="w-4 h-4 text-on-surface-muted" aria-hidden="true" />
               </header>
 
-              <div className="divide-y divide-border-subtle border border-border rounded bg-canvas">
+              <div className="divide-y divide-white/8">
                 {blockedItems.length === 0 ? (
-                  <div className="px-4 py-6 text-center font-mono text-mono-sm text-on-surface-muted">
+                  <div className="py-6 text-center type-mono-value text-on-surface-muted">
                     {loading
                       ? "Loading guardrail triggers..."
                       : "0 blocked requests recorded in this time window."}
@@ -252,12 +248,12 @@ function ResilienceBenchmarksContent({
                   blockedItems.map((item) => (
                     <div
                       key={item.blocked_reason}
-                      className="px-4 py-3 flex items-center justify-between gap-2"
+                      className="py-3 flex items-center justify-between gap-2"
                     >
-                      <span className="font-mono text-mono-sm text-on-surface">
+                      <span className="type-mono-value text-on-surface">
                         {item.blocked_reason}
                       </span>
-                      <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container tabular-nums">
+                      <span className="type-mono-value px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container">
                         {item.count} blocked
                       </span>
                     </div>

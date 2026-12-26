@@ -136,9 +136,9 @@ export default function RequestLogsPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by request ID, session, model, or block reason..."
+              placeholder="Search request ID, session, model..."
               aria-label="Search logs"
-              className="w-full pl-9 pr-3 py-1.5 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full h-11 md:h-9 pl-9 pr-3 rounded bg-canvas border border-border font-mono text-mono-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
@@ -146,7 +146,7 @@ export default function RequestLogsPage() {
             <button
               type="button"
               onClick={() => void loadLogs()}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-canvas border border-border text-on-surface font-label text-label-lg transition-colors hover:bg-surface-elevated"
+              className="inline-flex items-center justify-center gap-1.5 h-11 md:h-9 px-3 rounded bg-canvas border border-border text-on-surface font-sans font-medium text-[13px] transition-colors hover:bg-surface-elevated"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
               <span>Refresh</span>
@@ -156,7 +156,7 @@ export default function RequestLogsPage() {
               type="button"
               disabled={logs.length === 0}
               onClick={handleExportCsv}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-canvas border border-border text-on-surface font-label text-label-lg transition-colors hover:bg-surface-elevated disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 h-11 md:h-9 px-3 rounded bg-canvas border border-border text-on-surface font-sans font-medium text-[13px] transition-colors hover:bg-surface-elevated disabled:opacity-50"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>Export CSV</span>

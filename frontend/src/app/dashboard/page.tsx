@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { CreditCard, PiggyBank, ShieldCheck, Timer, Zap } from "lucide-react";
 import { SpendSavingsChart } from "@/components/SpendSavingsChart";
 import { useTokenShield } from "@/components/TokenShieldContext";
 import {
@@ -159,86 +158,54 @@ export default function FinOpsOverviewPage() {
 
   return (
     <>
-      {/* 1. Top KPI Row (4 equal-width cards) */}
+      {/* 1. Top KPI Row (4 equal-width cards, 3 clean elements max per card) */}
       <section
         aria-label="Key FinOps Metrics"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-gutter-md items-stretch"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch"
       >
-        <article className="h-full bg-surface border border-border rounded-md p-3.5 sm:p-5 flex flex-col justify-between gap-2 sm:gap-3 min-w-0">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="font-label text-label-sm uppercase text-on-surface-muted">
-              Total API Spend
-            </h2>
-            <CreditCard className="w-[18px] h-[18px] text-on-surface-muted" aria-hidden="true" />
-          </header>
-          <div className="flex flex-col gap-1.5">
-            <p className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface tabular-nums">
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <h2 className="type-label">Total API Spend</h2>
+          <div className="flex flex-col gap-1 min-w-0">
+            <p className="type-kpi text-on-surface truncate">
               ${summary.total_cost_usd.toFixed(4)}
             </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-success-container text-on-success-container tabular-nums shrink-0 whitespace-nowrap">
-                ↓ {savedPct.toFixed(1)}%
-              </span>
-              <span className="font-body text-body-sm text-on-surface-muted">
-                {summary.total_requests.toLocaleString()} requests ({timeRange})
-              </span>
-            </div>
-          </div>
-        </article>
-
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-3">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="font-label text-label-sm uppercase text-on-surface-muted">
-              Net Savings (Semantic Cache)
-            </h2>
-            <PiggyBank className="w-[18px] h-[18px] text-success" aria-hidden="true" />
-          </header>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-2 flex-wrap">
-              <p className="font-display text-display-lg-mobile lg:text-display-lg text-success tabular-nums">
-                ${summary.total_saved_usd.toFixed(4)}
-              </p>
-              <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-success-container text-on-success-container tabular-nums">
-                {savedPct.toFixed(1)}% saved
-              </span>
-            </div>
-            <span className="font-body text-body-sm text-on-surface-muted">
-              Avoided upstream token billing
+            <span className="type-mono-value text-on-surface-muted truncate">
+              {summary.total_requests.toLocaleString()} reqs ({timeRange})
             </span>
           </div>
         </article>
 
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-3">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="font-label text-label-sm uppercase text-on-surface-muted">
-              Cache Hit Rate
-            </h2>
-            <Zap className="w-[18px] h-[18px] text-primary" aria-hidden="true" />
-          </header>
-          <div className="flex flex-col gap-1.5">
-            <p className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface tabular-nums">
-              {hitRatePct}%
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <h2 className="type-label">Net Savings</h2>
+          <div className="flex flex-col gap-1 min-w-0">
+            <p className="type-kpi text-success truncate">
+              ${summary.total_saved_usd.toFixed(4)}
             </p>
-            <p className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-              {summary.cache_hits.toLocaleString()} hits / {summary.total_requests.toLocaleString()} calls
-            </p>
+            <span className="type-mono-value text-success truncate">
+              {savedPct.toFixed(1)}% vs uncached
+            </span>
           </div>
         </article>
 
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-3">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="font-label text-label-sm uppercase text-on-surface-muted">
-              Avg Gateway Latency
-            </h2>
-            <Timer className="w-[18px] h-[18px] text-on-surface-muted" aria-hidden="true" />
-          </header>
-          <div className="flex flex-col gap-1.5">
-            <p className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface tabular-nums">
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <h2 className="type-label">Cache Hit Rate</h2>
+          <div className="flex flex-col gap-1 min-w-0">
+            <p className="type-kpi text-on-surface truncate">{hitRatePct}%</p>
+            <span className="type-mono-value text-on-surface-muted truncate">
+              {summary.cache_hits.toLocaleString()} / {summary.total_requests.toLocaleString()} hits
+            </span>
+          </div>
+        </article>
+
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <h2 className="type-label">Avg Latency</h2>
+          <div className="flex flex-col gap-1 min-w-0">
+            <p className="type-kpi text-on-surface truncate">
               {Math.round(summary.avg_latency_ms)} ms
             </p>
-            <p className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-              {summary.total_tokens.toLocaleString()} total tokens
-            </p>
+            <span className="type-mono-value text-on-surface-muted truncate">
+              {summary.total_tokens.toLocaleString()} tokens
+            </span>
           </div>
         </article>
       </section>
@@ -246,31 +213,24 @@ export default function FinOpsOverviewPage() {
       {/* 2. Main Chart Row (65% / 35% split) */}
       <section
         aria-label="Spend Savings and Threat Summary"
-        className="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-gutter-md items-stretch"
+        className="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-4 items-stretch"
       >
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-4">
-          <header className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h2 className="font-headline text-headline-md text-on-surface">
-                Cumulative Spend: Kella | ኬላ vs. Uncached Baseline
-              </h2>
-              <p className="font-body text-body-sm text-on-surface-muted">
-                Live {timeRange} cumulative spend from PostgreSQL request telemetry
-              </p>
-            </div>
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="type-section-title">Cumulative Spend</h2>
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
                 <span
                   className="w-4 border-t-2 border-dashed border-on-surface-muted inline-block"
                   aria-hidden="true"
                 />
-                <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                <span className="type-mono-value text-on-surface-muted">
                   Uncached (${uncachedBaselineTotal.toFixed(4)})
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-4 h-0.5 bg-success inline-block" aria-hidden="true" />
-                <span className="font-mono text-mono-sm text-success tabular-nums">
+                <span className="type-mono-value text-success">
                   Actual (${summary.total_cost_usd.toFixed(4)})
                 </span>
               </div>
@@ -298,26 +258,27 @@ export default function FinOpsOverviewPage() {
           )}
         </article>
 
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col justify-between gap-4">
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col justify-between gap-4">
           <header className="flex items-center justify-between gap-2">
-            <h2 className="font-headline text-headline-md text-on-surface">
-              Threat &amp; Resilience Summary
-            </h2>
-            <ShieldCheck className="w-[18px] h-[18px] text-on-surface-muted" aria-hidden="true" />
+            <h2 className="type-section-title">Threat &amp; Resilience</h2>
+            <Link
+              href="/dashboard/resilience"
+              className="type-label text-primary hover:underline"
+            >
+              Policies
+            </Link>
           </header>
 
-          <div className="flex flex-col gap-4 flex-1 justify-center">
+          <div className="flex flex-col gap-3.5 flex-1 justify-center">
             {threatRows.map((item) => (
               <Link
                 key={item.id}
                 href="/dashboard/resilience"
-                className="group flex flex-col gap-1.5 p-2.5 -mx-2.5 rounded hover:bg-surface-elevated transition-colors duration-state-change"
+                className="group flex flex-col gap-1.5 py-1 rounded hover:opacity-90 transition-opacity"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-title text-title-sm text-on-surface">{item.label}</span>
-                  <span
-                    className={`font-mono text-mono-md font-semibold tabular-nums group-hover:underline ${item.textClass}`}
-                  >
+                  <span className="font-sans text-sm text-on-surface">{item.label}</span>
+                  <span className={`type-mono-value font-medium ${item.textClass}`}>
                     {item.count}
                   </span>
                 </div>
@@ -336,21 +297,19 @@ export default function FinOpsOverviewPage() {
       {/* 3. Bottom Row (50% / 50% split) */}
       <section
         aria-label="Circuit Breakers and Recent Events"
-        className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch"
       >
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col gap-4">
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col gap-3">
           <header className="flex items-center justify-between gap-2">
-            <h2 className="font-headline text-headline-md text-on-surface">
-              Provider Circuit Breaker Status
-            </h2>
-            <span className="font-mono text-mono-sm text-on-surface-muted">
-              {circuitProviders.length} configured
+            <h2 className="type-section-title">Provider Circuit Breakers</h2>
+            <span className="type-mono-value text-on-surface-muted">
+              {circuitProviders.length} active
             </span>
           </header>
 
-          <div className="divide-y divide-border-subtle border border-border rounded bg-canvas">
+          <div className="divide-y divide-white/8">
             {circuitProviders.length === 0 ? (
-              <div className="px-4 py-6 text-center font-mono text-mono-sm text-on-surface-muted">
+              <div className="py-6 text-center type-mono-value text-on-surface-muted">
                 {loading ? "Loading provider status..." : "No provider telemetry available."}
               </div>
             ) : (
@@ -360,22 +319,14 @@ export default function FinOpsOverviewPage() {
                 return (
                   <div
                     key={prov.provider_name}
-                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-surface-elevated transition-colors duration-state-change"
+                    className="py-3 flex flex-wrap items-center justify-between gap-2"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                          isOpen ? "bg-error" : isHalfOpen ? "bg-warning" : "bg-success"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="font-title text-title-sm text-on-surface">
-                        {prov.provider_name}
-                      </span>
-                    </div>
+                    <span className="font-sans font-medium text-sm text-on-surface">
+                      {prov.provider_name}
+                    </span>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span
-                        className={`font-mono text-mono-sm px-2 py-0.5 rounded-full ${
+                        className={`type-mono-value px-2 py-0.5 rounded-full ${
                           isOpen
                             ? "bg-error-container text-on-error-container"
                             : isHalfOpen
@@ -385,8 +336,8 @@ export default function FinOpsOverviewPage() {
                       >
                         {prov.state}
                       </span>
-                      <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
-                        {Math.round(prov.avg_latency_ms)}ms avg / {prov.requests} reqs
+                      <span className="type-mono-value text-on-surface-muted">
+                        {Math.round(prov.avg_latency_ms)} ms / {prov.requests} reqs
                       </span>
                     </div>
                   </div>
@@ -396,22 +347,20 @@ export default function FinOpsOverviewPage() {
           </div>
         </article>
 
-        <article className="h-full bg-surface border border-border rounded-md p-5 flex flex-col gap-4">
+        <article className="h-full bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col gap-3">
           <header className="flex items-center justify-between gap-2">
-            <h2 className="font-headline text-headline-md text-on-surface">
-              Recent High-Value Events
-            </h2>
+            <h2 className="type-section-title">Recent Events</h2>
             <Link
               href="/dashboard/logs"
-              className="font-label text-label-lg text-primary hover:underline"
+              className="type-label text-primary hover:underline"
             >
-              View all logs
+              View logs
             </Link>
           </header>
 
-          <ul className="divide-y divide-border-subtle border border-border rounded bg-canvas">
+          <ul className="divide-y divide-white/8">
             {recentEvents.length === 0 ? (
-              <li className="px-4 py-6 text-center font-mono text-mono-sm text-on-surface-muted">
+              <li className="py-6 text-center type-mono-value text-on-surface-muted">
                 {loading ? "Loading recent events..." : "No gateway events recorded yet."}
               </li>
             ) : (
@@ -427,19 +376,19 @@ export default function FinOpsOverviewPage() {
                 return (
                   <li
                     key={evt.id}
-                    className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-elevated transition-colors duration-state-change"
+                    className="py-2.5 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`}
                         aria-hidden="true"
                       />
-                      <span className="font-body text-body-sm text-on-surface truncate">
+                      <span className="font-sans text-xs sm:text-sm text-on-surface truncate">
                         {evt.message}
                       </span>
                     </div>
-                    <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums shrink-0">
-                      {evt.created_at.slice(11, 19)} UTC
+                    <span className="type-mono-value text-on-surface-muted shrink-0">
+                      {evt.created_at.slice(11, 19)}
                     </span>
                   </li>
                 );

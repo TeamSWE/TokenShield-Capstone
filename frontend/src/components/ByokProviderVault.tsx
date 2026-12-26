@@ -224,20 +224,17 @@ export function ByokProviderVault({ projectId, projectsLive }: ByokProviderVault
   return (
     <section
       aria-label="AI Providers BYOK Vault"
-      className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4"
+      className="bg-surface border border-border rounded-md p-4 sm:p-5 flex flex-col gap-4"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
+      <header className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
         <div className="flex flex-wrap items-center gap-2.5">
-          <KeyRound className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
-          <h2 className="font-headline text-headline-md text-on-surface">
-            AI Providers (BYOK Vault)
-          </h2>
-          <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted tabular-nums">
-            {providers.length} configured
+          <h2 className="type-section-title">AI Providers (BYOK Vault)</h2>
+          <span className="type-mono-value px-2 py-0.5 rounded-full bg-surface-elevated border border-border text-on-surface-muted">
+            {providers.length}
           </span>
           {!providersLive && (
-            <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container">
-              Preview / Offline
+            <span className="type-mono-value px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container">
+              Preview
             </span>
           )}
         </div>
@@ -245,34 +242,23 @@ export function ByokProviderVault({ projectId, projectsLive }: ByokProviderVault
         <button
           type="button"
           onClick={handleOpenModal}
-          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-1.5 h-11 md:h-9 px-3.5 rounded bg-primary text-on-primary font-sans font-medium text-[13px] transition-colors duration-state-change ease-state-change hover:opacity-90 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Add AI Provider</span>
+          <span>Add Provider</span>
         </button>
       </header>
-
-      <div
-        role="note"
-        className="px-3.5 py-2.5 rounded-md bg-canvas border border-border flex items-center gap-2.5"
-      >
-        <Lock className="w-[18px] h-[18px] text-success shrink-0" aria-hidden="true" />
-        <p className="font-body text-body-sm text-on-surface-muted">
-          Keys are encrypted at rest with authenticated encryption and never displayed again.
-          Cache misses route in priority order with automatic HTTP 429/5xx circuit-breaker failover.
-        </p>
-      </div>
 
       {vaultError && (
         <div
           role="alert"
-          className="px-3 py-2 rounded bg-error-container border border-error/40 font-body text-body-sm text-on-error-container"
+          className="px-3 py-2 rounded bg-error-container border border-error/40 font-sans text-xs text-on-error-container"
         >
           {vaultError}
         </div>
       )}
 
-      <div className="divide-y divide-border border border-border rounded-md bg-canvas overflow-hidden">
+      <div className="divide-y divide-white/8">
         {loading ? (
           <div className="px-4 py-8 text-center font-mono text-mono-sm text-on-surface-muted">
             Loading encrypted BYOK provider vault...

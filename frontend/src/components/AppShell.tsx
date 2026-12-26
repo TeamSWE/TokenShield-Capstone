@@ -462,11 +462,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Desktop Sticky Top Header Bar (>= md) */}
         <header className="hidden md:flex sticky top-0 z-30 min-h-topbar-height border-b border-border bg-canvas/90 backdrop-blur-md px-page-margin py-2.5 flex-wrap items-center justify-between gap-gutter-md shrink-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-body text-body-sm text-on-surface-muted">
+            <span className="font-sans text-xs text-on-surface-muted">
               {selectedProject?.name ?? "Workspace"}
             </span>
-            <span className="font-body text-body-sm text-on-surface-disabled">/</span>
-            <h1 className="font-headline text-headline-md text-on-surface">{pageTitle}</h1>
+            <span className="text-on-surface-disabled">/</span>
+            <h1 className="type-section-title">{pageTitle}</h1>
           </div>
 
           <div className="flex items-center gap-gutter-sm">
@@ -498,7 +498,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={openCreateKeyModal}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded bg-primary text-on-primary font-sans font-medium text-[13px] transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Create API Key</span>
@@ -507,7 +507,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-page-margin pb-24 md:pb-8 flex flex-col gap-gutter-md min-w-0">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 pb-24 md:pb-8 flex flex-col gap-5 sm:gap-6 lg:gap-8 min-w-0">
           {!healthLive && backendError && (
             <div
               role="alert"
@@ -762,7 +762,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="md:hidden w-10 h-1 rounded-full bg-border mx-auto" aria-hidden="true" />
             <header className="flex items-center justify-between gap-2 pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <h3 id="modal-title" className="font-headline text-headline-md text-on-surface">
+                <h3 id="modal-title" className="type-section-title">
                   {issuedSecret ? "New API Key Created" : "Issue Project API Key"}
                 </h3>
               </div>
@@ -800,7 +800,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     value={newKeyName}
                     onChange={(e) => setNewKeyName(e.target.value)}
                     placeholder="e.g. Production Web App"
-                    className="w-full rounded bg-canvas border border-border px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full h-11 md:h-9 rounded bg-canvas border border-border px-3 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
                 <p className="font-body text-body-sm text-on-surface-muted">
